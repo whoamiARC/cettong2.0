@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /favorites
+Disallow: /review
+Disallow: /summary
+Disallow: /heatmap
+Disallow: /admin
+
+Sitemap: https://www.cettong.com/sitemap.xml

@@ -1,0 +1,146 @@
+{
+  "generatedAt": "2026-11-30T05:48:09.707Z",
+  "discovered": 0,
+  "unique": 0,
+  "byFormat": {},
+  "exams": {
+    "CET-4": {
+      "bundles": {
+        "generatedAt": "2026-11-30T05:48:09.707Z",
+        "exam": "CET-4",
+        "bundleCount": 0,
+        "completeBundleCount": 0,
+        "supplementedAnswerBundleCount": 0,
+        "missingAnswerBundleCount": 0,
+        "fileCount": 0,
+        "availableYears": [],
+        "range": null
+      },
+      "practice": {
+        "listening": {
+          "exam": "CET-4",
+          "section": "listening",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "cloze": {
+          "exam": "CET-4",
+          "section": "cloze",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "matching": {
+          "exam": "CET-4",
+          "section": "matching",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "reading": {
+          "exam": "CET-4",
+          "section": "reading",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "translation": {
+          "exam": "CET-4",
+          "section": "translation",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "writing": {
+          "exam": "CET-4",
+          "section": "writing",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        }
+      }
+    },
+    "CET-6": {
+      "bundles": {
+        "generatedAt": "2026-11-30T05:48:09.707Z",
+        "exam": "CET-6",
+        "bundleCount": 0,
+        "completeBundleCount": 0,
+        "supplementedAnswerBundleCount": 0,
+        "missingAnswerBundleCount": 0,
+        "fileCount": 0,
+        "availableYears": [],
+        "range": null
+      },
+      "practice": {
+        "listening": {
+          "exam": "CET-6",
+          "section": "listening",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "cloze": {
+          "exam": "CET-6",
+          "section": "cloze",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "matching": {
+          "exam": "CET-6",
+          "section": "matching",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "reading": {
+          "exam": "CET-6",
+          "section": "reading",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "translation": {
+          "exam": "CET-6",
+          "section": "translation",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        },
+        "writing": {
+          "exam": "CET-6",
+          "section": "writing",
+          "count": 0,
+          "questionSources": 0,
+          "answerSources": 0,
+          "audioSources": 0,
+          "formats": {}
+        }
+      }
+    }
+  }
+}

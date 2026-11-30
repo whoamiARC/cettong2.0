@@ -1,0 +1,1 @@
+DROP TABLE `douyin_identities`;

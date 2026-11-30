@@ -1,0 +1,2437 @@
+{
+  "exam": "CET-4",
+  "sets": [
+    {
+      "id": "ai-v4-c4-p1-news-repair-van",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 听力新闻一：流动维修车",
+      "sectionKey": "listening",
+      "subtype": "news",
+      "difficulty": 2,
+      "directions": "以下为完全原创的虚构新闻情景。听材料，回答第1—2题。",
+      "transcript": "A small repair van will begin visiting the fictional town of Bellwick next Monday. The service was proposed after residents complained that taking a broken household item to the repair centre required two bus journeys. The van will stop outside four neighbourhood libraries on different mornings. Technicians can repair lamps, fans and other small electrical goods, but they will not accept large kitchen machines. Visitors must book a time online or ask library staff to book for them. Each examination is free, although replacement parts must be paid for. The first month will be used to find out which stops attract the most visitors. Organisers had considered charging a fixed entrance fee, but dropped the idea because it might discourage people from bringing in inexpensive items. They hope the service will help residents keep useful objects for longer.",
+      "rows": [
+        {
+          "stem": "1. Why was the repair van service proposed?",
+          "answer": "B",
+          "explanation": "证据在第2句：居民去维修中心需要换乘两趟公交，因此设流动车是为了改善维修服务的可达性。A的维修收费、C的图书馆闲置、D的技师短缺均不是提出服务的原因。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The repair centre had raised its prices."
+            },
+            {
+              "label": "B",
+              "content": "Residents found the repair centre difficult to reach."
+            },
+            {
+              "label": "C",
+              "content": "Local libraries needed additional activities."
+            },
+            {
+              "label": "D",
+              "content": "The town lacked trained repair technicians."
+            }
+          ]
+        },
+        {
+          "stem": "2. What will visitors have to pay for?",
+          "answer": "D",
+          "explanation": "证据在第6句：检查免费，但 replacement parts 必须付费；材料还明确取消了统一入场费。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Booking a visit through library staff."
+            },
+            {
+              "label": "B",
+              "content": "Having a technician examine an item."
+            },
+            {
+              "label": "C",
+              "content": "Entering the van during its first month."
+            },
+            {
+              "label": "D",
+              "content": "Any replacement parts used in a repair."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-news-delivery",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 听力新闻二：清晨配送",
+      "sectionKey": "listening",
+      "subtype": "news",
+      "difficulty": 2,
+      "directions": "以下为完全原创的虚构新闻情景。听材料，回答第3—4题。",
+      "transcript": "Shop owners on Alder Street have agreed to test a new delivery schedule for six weeks. Instead of receiving goods throughout the morning, participating shops will share two delivery periods before eight o'clock. The change follows complaints that parked delivery vehicles often block the narrow pavement while children are walking to school. Drivers will use a small unloading area behind the shops, where workers will move goods on rubber-wheeled carts. Local residents had worried about noise from early deliveries, so engines must be turned off while vehicles wait. Fresh bread will still arrive separately because the bakery cannot complete its orders in time for the shared service. The street association will count blocked-pavement incidents and collect comments from nearby households. A decision about continuing the schedule will be made after the school term ends, rather than immediately after the trial.",
+      "rows": [
+        {
+          "stem": "3. What problem is the new delivery schedule intended to address?",
+          "answer": "A",
+          "explanation": "证据在第3句：配送车辆挡住狭窄人行道，影响上学儿童通行；这才是调整配送时间的直接起因。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Delivery vehicles obstructing the pavement."
+            },
+            {
+              "label": "B",
+              "content": "Shops receiving goods after opening time."
+            },
+            {
+              "label": "C",
+              "content": "A shortage of parking spaces for customers."
+            },
+            {
+              "label": "D",
+              "content": "Bread being damaged during shared deliveries."
+            }
+          ]
+        },
+        {
+          "stem": "4. Why will bread be delivered separately?",
+          "answer": "C",
+          "explanation": "证据在第6句：面包房来不及在共同配送前完成订单。并非对运输工具、费用或温度有特殊要求。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The unloading area is too far from the bakery."
+            },
+            {
+              "label": "B",
+              "content": "The bakery refuses to pay the shared service fee."
+            },
+            {
+              "label": "C",
+              "content": "The bakery cannot prepare its orders early enough."
+            },
+            {
+              "label": "D",
+              "content": "Bread requires a different type of delivery vehicle."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-news-seed-library",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 听力新闻三：种子借阅角",
+      "sectionKey": "listening",
+      "subtype": "news",
+      "difficulty": 2,
+      "directions": "以下为完全原创的虚构新闻情景。听材料，回答第5—7题。",
+      "transcript": "Westmere Library is opening a seed borrowing corner beside its gardening books. Residents may take three packets at a time and are encouraged, but not required, to return seeds from plants they grow. The project began when a gardening club offered the library more vegetable seeds than its members could use. Volunteers have divided them into small packets with instructions written in plain language. Since some residents have only balconies, the opening collection includes several varieties suitable for containers. The library will not accept seeds collected from unknown plants, because staff cannot confirm that they are safe to grow or easy to identify. A workshop next Saturday will demonstrate how to label and store seeds. Organisers say success will be measured by the number of first-time growers who participate, not by the quantity of seeds eventually returned.",
+      "rows": [
+        {
+          "stem": "5. How did the seed borrowing project begin?",
+          "answer": "C",
+          "explanation": "证据在第3句：园艺俱乐部提供了成员用不完的蔬菜种子，因此促成项目。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Library staff found unused land near the building."
+            },
+            {
+              "label": "B",
+              "content": "Residents requested a compulsory seed exchange."
+            },
+            {
+              "label": "C",
+              "content": "A gardening club offered its extra seeds."
+            },
+            {
+              "label": "D",
+              "content": "A shop donated containers for balcony plants."
+            }
+          ]
+        },
+        {
+          "stem": "6. Which seeds will the library refuse to accept?",
+          "answer": "A",
+          "explanation": "证据在第6句：不接受来自未知植物的种子，因为不能确认安全性和身份。阳台品种、居民自己种出的种子并未被禁止。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Seeds from plants that cannot be identified."
+            },
+            {
+              "label": "B",
+              "content": "Seeds saved by people without gardens."
+            },
+            {
+              "label": "C",
+              "content": "Seeds suitable for growing in containers."
+            },
+            {
+              "label": "D",
+              "content": "Seeds returned after the opening workshop."
+            }
+          ]
+        },
+        {
+          "stem": "7. What will organisers use to judge the project's success?",
+          "answer": "D",
+          "explanation": "证据在最后一句：看 first-time growers 的参与人数，而不是返还种子的数量。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The amount of gardening equipment borrowed."
+            },
+            {
+              "label": "B",
+              "content": "The number of seed packets returned each month."
+            },
+            {
+              "label": "C",
+              "content": "The size of the vegetables grown by members."
+            },
+            {
+              "label": "D",
+              "content": "The participation of people new to growing plants."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-conversation-sound-map",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 长对话一：校园声音地图",
+      "sectionKey": "listening",
+      "subtype": "conversation",
+      "difficulty": 2,
+      "directions": "听下面的原创对话，回答第8—11题。人物、学校和项目均为虚构。",
+      "transcript": "W: Have you finished planning the sound map for our campus exhibition?\nM: Almost. At first I wanted to record the busiest places, like the dining hall and the main entrance. But most recordings sounded surprisingly similar.\nW: Too many footsteps and conversations?\nM: Exactly. So I started asking people which sounds helped them recognise a particular place. A gardener mentioned the water pump near the greenhouse, and a cleaner suggested the old lift in the science building.\nW: Those would give visitors a different picture of the campus. How will you explain the recordings?\nM: Each one will have a short written note. I thought about adding spoken introductions, but those might cover the quieter sounds.\nW: Will people need headphones?\nM: Yes. The exhibition room is also used for reading, so we cannot play recordings through speakers. We can borrow ten pairs from the language centre.\nW: Have you asked permission to record conversations?\nM: I am avoiding them. If someone's voice is clearly recognisable, I will remove that part unless the person agrees to its use.\nW: What is still missing?\nM: A recording made before sunrise. The gardener has offered to let me in early on Friday.\nW: I can come with you and carry the equipment.\nM: Great. Afterwards, could you listen to the whole collection without looking at the notes? I want to know whether the places can actually be distinguished by sound alone.",
+      "rows": [
+        {
+          "stem": "8. Why did the man change his original recording plan?",
+          "answer": "B",
+          "explanation": "证据在男士第一轮发言：繁忙地点的录音 unexpectedly similar，所以改为寻找有辨识度的声音。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The busiest places were closed to visitors."
+            },
+            {
+              "label": "B",
+              "content": "The recordings lacked distinctive features."
+            },
+            {
+              "label": "C",
+              "content": "The equipment could not record loud sounds."
+            },
+            {
+              "label": "D",
+              "content": "The exhibition required recordings of machines only."
+            }
+          ]
+        },
+        {
+          "stem": "9. Why will the recordings have written notes?",
+          "answer": "A",
+          "explanation": "证据在男士第三轮发言：口头介绍可能盖住较轻的声音，因此用简短文字说明。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Spoken introductions could hide quiet details."
+            },
+            {
+              "label": "B",
+              "content": "Visitors asked for material they could take home."
+            },
+            {
+              "label": "C",
+              "content": "The language centre cannot lend microphones."
+            },
+            {
+              "label": "D",
+              "content": "The man has not found anyone to read introductions."
+            }
+          ]
+        },
+        {
+          "stem": "10. What will the man do with clearly recognisable voices?",
+          "answer": "D",
+          "explanation": "证据在对话中段：没有本人同意，就删除可清楚辨认身份的声音片段；不是一律保留或仅降低音量。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Use them only in recordings of public places."
+            },
+            {
+              "label": "B",
+              "content": "Make them quieter than the background sounds."
+            },
+            {
+              "label": "C",
+              "content": "Add written information about each speaker."
+            },
+            {
+              "label": "D",
+              "content": "Remove them unless the speakers give permission."
+            }
+          ]
+        },
+        {
+          "stem": "11. What does the man ask the woman to do after Friday's recording?",
+          "answer": "C",
+          "explanation": "证据在最后一轮发言：请她不看说明听完整集合，以检查地点能否只靠声音区分。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Write descriptions of the places they visited."
+            },
+            {
+              "label": "B",
+              "content": "Choose which headphones the exhibition should use."
+            },
+            {
+              "label": "C",
+              "content": "Test whether the recordings identify different places."
+            },
+            {
+              "label": "D",
+              "content": "Ask the gardener to introduce the collection."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-conversation-cafe-rota",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 长对话二：志愿咖啡角排班",
+      "sectionKey": "listening",
+      "subtype": "conversation",
+      "difficulty": 2,
+      "directions": "听下面的原创对话，回答第12—15题。人物与咖啡角均为虚构。",
+      "transcript": "M: The volunteer cafe has been short of helpers on Wednesday afternoons. Should we recruit more students?\nW: Perhaps, but I checked the sign-up sheets. We have enough names. The problem is that several volunteers have laboratory classes that sometimes finish late.\nM: Then should we move their shifts to the morning?\nW: That would leave another gap. I think we should let volunteers exchange shifts through a shared calendar, provided both people confirm the change.\nM: Wouldn't an ordinary group chat be easier?\nW: We tried that last term. Messages disappeared under other conversations, and two people occasionally thought the other one was coming. A calendar would show who is actually responsible.\nM: Fair point. We also need someone to train the new helpers.\nW: I can handle drinks and the cash register, but I cannot teach food preparation. Nora has agreed to cover that part.\nM: Excellent. I was thinking of introducing a small reward for volunteers who never miss a shift.\nW: I would rather avoid that. Someone might come in while feeling unwell just to protect a perfect record. Let's thank people for giving early notice when they cannot attend.\nM: So we should value reliable communication instead of perfect attendance.\nW: Exactly. Could you write a short guide to exchanging shifts? Include an example, because the process should be clear even to someone joining halfway through the term.\nM: I'll draft it tonight and ask two new volunteers to try following it tomorrow.",
+      "rows": [
+        {
+          "stem": "12. What causes the shortage of helpers on Wednesday afternoons?",
+          "answer": "A",
+          "explanation": "证据在女士第一次回答：志愿者人数够，但部分实验课有时延迟下课，造成排班缺口。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Some volunteers' classes end later than expected."
+            },
+            {
+              "label": "B",
+              "content": "Too few students have signed up for the cafe."
+            },
+            {
+              "label": "C",
+              "content": "The cafe has recently extended its opening hours."
+            },
+            {
+              "label": "D",
+              "content": "New volunteers refuse to work afternoon shifts."
+            }
+          ]
+        },
+        {
+          "stem": "13. What advantage would a shared calendar have?",
+          "answer": "C",
+          "explanation": "证据在女士第三轮发言：群聊信息容易被淹没，双方会误以为对方值班；日历能明确显示责任人。",
+          "options": [
+            {
+              "label": "A",
+              "content": "It would reduce the number of shifts needed."
+            },
+            {
+              "label": "B",
+              "content": "It would automatically change students' class times."
+            },
+            {
+              "label": "C",
+              "content": "It would make responsibility for each shift clear."
+            },
+            {
+              "label": "D",
+              "content": "It would allow volunteers to cancel without notice."
+            }
+          ]
+        },
+        {
+          "stem": "14. Why does the woman oppose a perfect-attendance reward?",
+          "answer": "B",
+          "explanation": "证据在后半段：有人可能为了保住全勤记录而带病上岗。她并没有认为所有奖励都无效。",
+          "options": [
+            {
+              "label": "A",
+              "content": "It would be too expensive for the cafe."
+            },
+            {
+              "label": "B",
+              "content": "It might encourage sick volunteers to attend."
+            },
+            {
+              "label": "C",
+              "content": "It would favour students who prepare food."
+            },
+            {
+              "label": "D",
+              "content": "It might attract more volunteers than necessary."
+            }
+          ]
+        },
+        {
+          "stem": "15. What will the man do tomorrow?",
+          "answer": "D",
+          "explanation": "证据在最后一句：今晚写指南，明天请两位新志愿者试着照做。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Train Nora to use the cash register."
+            },
+            {
+              "label": "B",
+              "content": "Replace the cafe's group chat with a new one."
+            },
+            {
+              "label": "C",
+              "content": "Publish the guide without further discussion."
+            },
+            {
+              "label": "D",
+              "content": "Ask new volunteers to test his written instructions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-passage-clay",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 听力篇章一：陶艺室的余泥",
+      "sectionKey": "listening",
+      "subtype": "passage",
+      "difficulty": 2,
+      "directions": "听下面的原创短文，回答第16—18题。所述工作室为虚构。",
+      "transcript": "When Mira became manager of a small pottery studio, she noticed buckets of unused clay beneath almost every table. Students often left their extra clay behind because they did not know whether it could be used again. Mira first put a large container beside the door and labelled it 'Reusable clay'. This did not solve the problem. Pieces of paper and bits of finished pottery soon appeared in the container, making the mixture difficult to prepare.\nShe then changed the arrangement. Each table received two shallow trays: one for clean wet clay and another for material that needed a teacher's attention. During the final ten minutes of each class, students checked their trays together. A simple picture above the sink showed what belonged in each one. The studio did not buy any special equipment.\nAfter several weeks, teachers were spending less time sorting waste and more time helping students finish their work. However, Mira refused to describe every leftover piece as a failure to plan. Experimenting with different shapes naturally produced extra material, she explained. Her aim was to make recovery part of the working process, not to discourage creative attempts. New students now learn the tray system before making their first bowl, and returning students help demonstrate it.",
+      "rows": [
+        {
+          "stem": "16. Why did Mira's first attempt fail?",
+          "answer": "C",
+          "explanation": "证据在第1段末：纸片和烧成后的陶片混入容器，使泥料难以重新处理；问题不是容器太小。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Students could not find the container near the door."
+            },
+            {
+              "label": "B",
+              "content": "The container could not hold all the leftover clay."
+            },
+            {
+              "label": "C",
+              "content": "Unsuitable materials were mixed with reusable clay."
+            },
+            {
+              "label": "D",
+              "content": "Teachers needed special equipment to move the clay."
+            }
+          ]
+        },
+        {
+          "stem": "17. What did the new arrangement require students to do?",
+          "answer": "D",
+          "explanation": "证据在第2段：每桌两只托盘，课末十分钟共同检查，并借助水槽上的图示分类。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Purchase separate tools for recovering clay."
+            },
+            {
+              "label": "B",
+              "content": "Avoid trying unfamiliar shapes during class."
+            },
+            {
+              "label": "C",
+              "content": "Ask the manager to examine every clay piece."
+            },
+            {
+              "label": "D",
+              "content": "Sort and check leftover materials before leaving."
+            }
+          ]
+        },
+        {
+          "stem": "18. What was Mira's main purpose?",
+          "answer": "A",
+          "explanation": "证据在第3段中部：make recovery part of the working process，而不是抑制创作尝试。",
+          "options": [
+            {
+              "label": "A",
+              "content": "To include material recovery in everyday studio work."
+            },
+            {
+              "label": "B",
+              "content": "To prove that careful students produce no waste."
+            },
+            {
+              "label": "C",
+              "content": "To replace teachers with experienced students."
+            },
+            {
+              "label": "D",
+              "content": "To limit beginners to making simple bowls."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-passage-night-walk",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 听力篇章二：夜间观察小队",
+      "sectionKey": "listening",
+      "subtype": "passage",
+      "difficulty": 2,
+      "directions": "听下面的原创短文，回答第19—21题。所述社区活动为虚构。",
+      "transcript": "A community centre in the fictional district of Fenbridge recently organised a series of evening walks. The walks were not intended to cover long distances or improve running speed. Instead, participants were invited to notice how familiar streets changed after dark. Before the first walk, the organiser, Joel, asked everyone to draw a quick map of the route from memory. Most maps included shops and crossings but left out benches, street trees and small signs.\nDuring the walk, the group stopped whenever someone noticed a feature missing from their map. A bench beneath a bright lamp became an unexpected topic of conversation. Several older participants said they used it while waiting for family members, whereas younger people had assumed it was rarely used.\nJoel kept the groups small so that participants could hear one another without blocking the pavement. He also made it clear that the walks were not safety inspections. Concerns about damaged lights or uneven surfaces would be passed to the relevant service, but the group would not try to repair anything.\nAt the end, participants added new details to their maps. Joel displayed these beside the original drawings at the centre. The pairs showed that careful observation could reveal everyday uses of places that a simple street plan failed to capture.",
+      "rows": [
+        {
+          "stem": "19. What were participants asked to do before the first walk?",
+          "answer": "B",
+          "explanation": "证据在第1段：活动前凭记忆画路线简图，而不是夜行后才绘制第一幅图。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Measure the distance of the planned route."
+            },
+            {
+              "label": "B",
+              "content": "Draw the route as they remembered it."
+            },
+            {
+              "label": "C",
+              "content": "List streets with the highest accident rates."
+            },
+            {
+              "label": "D",
+              "content": "Photograph all the benches in the district."
+            }
+          ]
+        },
+        {
+          "stem": "20. What did the discussion about the bench reveal?",
+          "answer": "C",
+          "explanation": "证据在第2段：老年参与者常用它等家人，年轻人却以为它少有人用，揭示不同人对同一地点的认识差异。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The bench needed to be moved away from the lamp."
+            },
+            {
+              "label": "B",
+              "content": "Family members preferred waiting inside shops."
+            },
+            {
+              "label": "C",
+              "content": "Different groups understood the place differently."
+            },
+            {
+              "label": "D",
+              "content": "Most people wanted additional benches nearby."
+            }
+          ]
+        },
+        {
+          "stem": "21. Why did Joel display the two versions of each map?",
+          "answer": "A",
+          "explanation": "证据在最后两句：前后对照展示仔细观察如何发现普通街道图捕捉不到的日常用途。",
+          "options": [
+            {
+              "label": "A",
+              "content": "To show what participants learned through observation."
+            },
+            {
+              "label": "B",
+              "content": "To select the most accurate map for official use."
+            },
+            {
+              "label": "C",
+              "content": "To identify which participant had walked furthest."
+            },
+            {
+              "label": "D",
+              "content": "To advertise the community's repair services."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-passage-map-workshop",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 听力篇章三：两代人的路线图",
+      "sectionKey": "listening",
+      "subtype": "passage",
+      "difficulty": 2,
+      "directions": "听下面的原创短文，回答第22—25题。人物与活动为虚构。",
+      "transcript": "At a weekend workshop, college students and older residents worked together to design walking directions for newcomers to their town. The students arrived with digital maps and expected to finish quickly. Their partners brought no devices, but remembered details such as a blue gate, a bakery with a striped roof and a passage that closed on market days.\nThe first team tried to include every detail in its instructions. When another group followed them, however, the walkers became confused by information about places they did not need to pass. The team revised its directions, keeping only landmarks visible at important turning points.\nAnother difficulty concerned the blue gate. It had recently been painted green, although several residents still called it the blue gate. The students suggested replacing colour descriptions with street numbers. Their partners pointed out that some numbers were hidden behind garden plants. Eventually, they agreed to include both the number and a feature unlikely to change, such as an unusual window.\nThe finished routes were tested by people who had not attended the workshop. Each tester marked any point where a choice was unclear. The organisers printed only the routes that had passed this check. They concluded that local knowledge and digital information were both useful, but neither should be accepted without considering the needs of an unfamiliar reader.",
+      "rows": [
+        {
+          "stem": "22. What did the older residents contribute to the workshop?",
+          "answer": "D",
+          "explanation": "证据在第1段：他们带来地标细节以及通道在赶集日关闭等经验性信息。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Updated digital maps of the whole town."
+            },
+            {
+              "label": "B",
+              "content": "Equipment for printing the completed routes."
+            },
+            {
+              "label": "C",
+              "content": "A list of people planning to move to the town."
+            },
+            {
+              "label": "D",
+              "content": "Practical knowledge of local places and conditions."
+            }
+          ]
+        },
+        {
+          "stem": "23. How did the first team improve its directions?",
+          "answer": "B",
+          "explanation": "证据在第2段末：只保留关键转弯点可见的地标，删掉不必经过地点的多余细节。",
+          "options": [
+            {
+              "label": "A",
+              "content": "It included descriptions of more nearby shops."
+            },
+            {
+              "label": "B",
+              "content": "It removed details unrelated to important turns."
+            },
+            {
+              "label": "C",
+              "content": "It asked walkers to avoid the main streets."
+            },
+            {
+              "label": "D",
+              "content": "It replaced all landmarks with walking times."
+            }
+          ]
+        },
+        {
+          "stem": "24. What solution did the teams adopt for describing buildings?",
+          "answer": "C",
+          "explanation": "证据在第3段最后：同时使用门牌号和不易改变的特征，如特别的窗户。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Using the colours remembered by local residents."
+            },
+            {
+              "label": "B",
+              "content": "Relying entirely on clearly displayed street numbers."
+            },
+            {
+              "label": "C",
+              "content": "Combining street numbers with fairly stable features."
+            },
+            {
+              "label": "D",
+              "content": "Asking owners to remove plants hiding their gates."
+            }
+          ]
+        },
+        {
+          "stem": "25. What lesson did the organisers draw from the workshop?",
+          "answer": "A",
+          "explanation": "证据在末句：地方经验和数字信息都有用，但都要按陌生读者的需要检验；不能直接接受其中一种。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Information should be checked from a newcomer's viewpoint."
+            },
+            {
+              "label": "B",
+              "content": "Digital maps should replace directions based on memory."
+            },
+            {
+              "label": "C",
+              "content": "Only local residents can judge whether a route is clear."
+            },
+            {
+              "label": "D",
+              "content": "Detailed instructions are always better than short ones."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-cloze-tool-room",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 选词填空：共享工具室",
+      "sectionKey": "cloze",
+      "subtype": "banked-cloze",
+      "difficulty": 2,
+      "directions": "阅读短文，从A—O十五个词中选择十个填入第26—35空，每词限用一次。",
+      "context": "In the fictional apartment community of Maple Court, residents used to buy tools they needed only once. A small group therefore proposed a shared tool room. At first, the main [26] was finding a space large enough for the equipment. An unused room beside the laundry finally became available.\n\nThe organisers soon discovered that storage was only part of the work. Residents needed a [27] way to know whether a tool was available. A notebook at the door was easy to use, but entries were sometimes [28] or difficult to read. The group introduced numbered cards that borrowers placed beside their apartment numbers. This made the current location of each tool immediately [29].\n\nSafety also required attention. Rather than assuming that everyone knew how to operate the equipment, volunteers offered short demonstrations. Borrowers could [30] these sessions before taking unfamiliar tools home. The volunteers explained that asking a question was a sign of [31], not a reason for embarrassment.\n\nAfter three months, the room contained fewer duplicate tools than expected. Residents had begun to [32] with neighbours before purchasing new equipment. Yet the organisers did not measure success only in money saved. They also valued the [33] conversations that happened when people returned things. These exchanges helped residents recognise one another and [34] small problems together. The room worked because its rules were clear enough to follow and [35] enough to change when experience revealed a better approach.",
+      "wordBank": [
+        {
+          "label": "A",
+          "content": "responsibility"
+        },
+        {
+          "label": "B",
+          "content": "consult"
+        },
+        {
+          "label": "C",
+          "content": "visible"
+        },
+        {
+          "label": "D",
+          "content": "challenge"
+        },
+        {
+          "label": "E",
+          "content": "flexible"
+        },
+        {
+          "label": "F",
+          "content": "incomplete"
+        },
+        {
+          "label": "G",
+          "content": "attend"
+        },
+        {
+          "label": "H",
+          "content": "casual"
+        },
+        {
+          "label": "I",
+          "content": "reliable"
+        },
+        {
+          "label": "J",
+          "content": "solve"
+        },
+        {
+          "label": "K",
+          "content": "expensive"
+        },
+        {
+          "label": "L",
+          "content": "compete"
+        },
+        {
+          "label": "M",
+          "content": "permission"
+        },
+        {
+          "label": "N",
+          "content": "silently"
+        },
+        {
+          "label": "O",
+          "content": "repaired"
+        }
+      ],
+      "rows": [
+        {
+          "stem": "26. The main [26] was finding a space.",
+          "answer": "D",
+          "explanation": "第1段：寻找空间是最主要的难题；challenge作主语中心词，finding a space说明具体困难。permission虽为名词，却不能表示找空间这件事本身。"
+        },
+        {
+          "stem": "27. Residents needed a [27] way to check availability.",
+          "answer": "I",
+          "explanation": "第2段：后文指出笔记不完整、难辨认，所以需要可靠的查询方式；reliable修饰way。"
+        },
+        {
+          "stem": "28. Notebook entries were sometimes [28].",
+          "answer": "F",
+          "explanation": "第2段：incomplete与difficult to read并列，描述登记信息不完整；repaired不符合记录缺陷的语境。"
+        },
+        {
+          "stem": "29. Each tool's current location became immediately [29].",
+          "answer": "C",
+          "explanation": "第2段：编号卡直观呈现工具位置，visible与made ... location构成宾补；不是让位置变昂贵或灵活。"
+        },
+        {
+          "stem": "30. Borrowers could [30] the demonstrations.",
+          "answer": "G",
+          "explanation": "第3段：attend sessions表示参加演示。consult必须询问人或查阅资料，不能在此直接表示参加课程。"
+        },
+        {
+          "stem": "31. Asking questions was a sign of [31].",
+          "answer": "A",
+          "explanation": "第3段：不熟悉工具先提问体现责任心，responsibility呼应Safety；permission不能描述这种态度。"
+        },
+        {
+          "stem": "32. Residents began to [32] with neighbours.",
+          "answer": "B",
+          "explanation": "第4段：购置前与邻居商量，consult with符合共享工具语境；compete with虽合语法，却与减少重复购买的因果不符。"
+        },
+        {
+          "stem": "33. Organisers valued the [33] conversations.",
+          "answer": "H",
+          "explanation": "第4段：还工具时自然发生的闲聊，用casual修饰conversations；silently为副词，不能这样修饰名词。"
+        },
+        {
+          "stem": "34. Residents could [34] small problems together.",
+          "answer": "J",
+          "explanation": "第4段：共同解决问题，solve problems为明确搭配。"
+        },
+        {
+          "stem": "35. Rules were [35] enough to change.",
+          "answer": "E",
+          "explanation": "末句：规则既清楚，也能根据经验调整，因此是flexible；expensive与可调整性无关。"
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-matching-library-courtyard",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 长篇匹配：一座庭院的重新开放",
+      "sectionKey": "matching",
+      "subtype": "information-matching",
+      "difficulty": 2,
+      "directions": "下面是一篇完全原创的虚构项目记录。阅读A—N段，将第36—45题的信息与对应段落匹配。每题选一个段落；有四段未被选用。",
+      "context": "A) Behind the fictional Northbank Library stood a courtyard that had been locked for twelve years. A leaking roof over its entrance had first caused the closure. The roof was repaired long ago, but boxes gradually filled the passage, and reopening the space never seemed urgent. When new librarian Hana arrived, she found that many younger visitors did not even know the courtyard existed. She proposed bringing it back into everyday use.\n\nB) Hana's first step was not to commission a design. For two weeks, staff placed a question beside the borrowing desk: what would make you stay at the library a little longer? People answered on paper cards, which could be completed without giving a name. The most frequent request was a quiet place to sit outdoors. Several visitors also wanted somewhere to wait with children before the building opened.\n\nC) The oldest plan showed a fountain in the centre of the courtyard. Some residents remembered it fondly and asked for its return. However, checking the old pipes would have consumed most of the available budget. The team decided to mark the fountain's former position with a circle of contrasting paving stones. The shape preserved a visible connection to the past while leaving money for seats and an accessible entrance.\n\nD) A student design group produced attractive drawings with long rows of matching benches. During a meeting, a wheelchair user asked where she could sit beside her friends without blocking a path. The designers had allowed enough room to move through the courtyard but had not considered joining a group. They revised the seating into small clusters, leaving spaces between seats so that visitors could choose to sit together.\n\nE) Before ordering permanent furniture, staff borrowed lightweight chairs from a nearby hall. They moved them each morning and watched how visitors rearranged them. People rarely kept the chairs in straight lines. Some created circles, while others turned towards the wall to read alone. These observations led the team to buy individual chairs that could be moved, rather than the heavy fixed benches shown in the original drawings.\n\nF) Planting created another discussion. A volunteer suggested rare flowers that would make the courtyard distinctive, but the caretaker worried about maintaining them during holidays. The final choice was a mixture of familiar plants that could tolerate occasional missed watering. A simple care chart divided tasks across the week. The team chose plants for their ability to remain healthy under ordinary conditions, not for how impressive they looked on opening day.\n\nG) Reopening also meant deciding when the courtyard should close. Staff could not supervise it after the library shut, and neighbouring homes were close to its walls. Some visitors wanted evening access, while residents feared loud gatherings. The initial agreement kept the courtyard open during library hours and added one supervised late opening each month. This limited experiment would provide experience before anyone argued for a much longer permanent schedule.\n\nH) The entrance was easy to miss because it looked like a staff doorway. A large arrow was considered, but it would have blocked a display of local photographs. Instead, a line of small floor markings led from the main hall into the passage. Staff tested the route with five people who had never visited before. Four found the courtyard without help; the fifth revealed that one marking was hidden beneath a chair.\n\nI) During the first summer, the team recorded visitor numbers at several times of day. They quickly realised that a crowded lunchtime did not necessarily mean the courtyard served everyone well. People with limited time might simply pass through, while a few readers could stay for hours. Staff therefore added short conversations to the counting process, asking visitors what they had come to do and whether anything had made their visit difficult.\n\nJ) A local business offered to pay for extra chairs if its advertising appeared on every seat. The money would have solved an immediate shortage, but the library committee worried that the space would start to feel commercial. After discussion, the business agreed to a small acknowledgement near the entrance instead. The committee published this agreement so that future donors would know what kinds of recognition the library considered appropriate.\n\nK) Not every activity worked as planned. A lunchtime storytelling session attracted so many families that quiet readers could not find seats. Rather than cancelling children's events, staff moved them to a clearly advertised morning period twice a week. Other times remained available for ordinary use. This made the different uses more predictable and reduced arguments between groups whose needs were reasonable but difficult to meet at the same moment.\n\nL) The courtyard also changed the way staff worked together. Previously, questions about furniture went to one person, plants to another and access to a third. Small difficulties could remain unresolved because everyone assumed someone else was dealing with them. Hana introduced a shared notebook at the staff entrance. Each problem received an owner's name and a review date, making it easier to see what still needed attention between formal meetings.\n\nM) Winter brought a useful surprise. Although fewer people sat outside, visitors began using the sheltered entrance to exchange books from a small free shelf. The team had expected the courtyard to become almost irrelevant in cold weather. Instead, its connection to the building supported an activity that did not require long outdoor visits. Staff kept this use in mind when planning better lighting for the passage the following year.\n\nN) Looking back, Hana said reopening had involved much more than unlocking a gate. The library had repeatedly adjusted its decisions as different users explained what the place meant to them. Some arrangements would certainly need to change again. She regarded this as normal care rather than evidence of poor planning. The courtyard's value lay in its continuing use, not in preserving the appearance of a perfect design drawn before anyone arrived.",
+      "wordBank": [
+        {
+          "label": "A",
+          "content": "Paragraph A"
+        },
+        {
+          "label": "B",
+          "content": "Paragraph B"
+        },
+        {
+          "label": "C",
+          "content": "Paragraph C"
+        },
+        {
+          "label": "D",
+          "content": "Paragraph D"
+        },
+        {
+          "label": "E",
+          "content": "Paragraph E"
+        },
+        {
+          "label": "F",
+          "content": "Paragraph F"
+        },
+        {
+          "label": "G",
+          "content": "Paragraph G"
+        },
+        {
+          "label": "H",
+          "content": "Paragraph H"
+        },
+        {
+          "label": "I",
+          "content": "Paragraph I"
+        },
+        {
+          "label": "J",
+          "content": "Paragraph J"
+        },
+        {
+          "label": "K",
+          "content": "Paragraph K"
+        },
+        {
+          "label": "L",
+          "content": "Paragraph L"
+        },
+        {
+          "label": "M",
+          "content": "Paragraph M"
+        },
+        {
+          "label": "N",
+          "content": "Paragraph N"
+        }
+      ],
+      "rows": [
+        {
+          "stem": "36. Temporary furniture helped the team discover how people preferred to arrange their seats.",
+          "answer": "E",
+          "explanation": "E段先借轻便椅子，观察使用者自行摆成圆圈或面向墙壁，再决定购买可移动单椅。对应 temporary furniture 与 preferred to arrange。"
+        },
+        {
+          "stem": "37. A proposal for financial support was accepted only after the sponsor changed its publicity requirement.",
+          "answer": "J",
+          "explanation": "J段商家最初要求每张椅子登广告，协商后改成入口小型致谢，才达成支持协议。"
+        },
+        {
+          "stem": "38. Counting visitors alone could not show whether the space met different people's needs.",
+          "answer": "I",
+          "explanation": "I段明确指出午间人多不等于人人使用良好，因此在计数之外增加访问交流。"
+        },
+        {
+          "stem": "39. A visitor pointed out that being able to enter a space was not the same as being able to join friends there.",
+          "answer": "D",
+          "explanation": "D段轮椅使用者指出通道能通行，但没有可与朋友并坐的位置；设计据此调整为座椅小组。"
+        },
+        {
+          "stem": "40. Staff tested a modest extension of opening hours before considering a larger change.",
+          "answer": "G",
+          "explanation": "G段先增加每月一次有人照看的晚间开放，用有限试验积累经验，再讨论长期扩大开放。"
+        },
+        {
+          "stem": "41. A shared record made individual responsibility for unresolved tasks visible.",
+          "answer": "L",
+          "explanation": "L段共享工作本为每个问题标注负责人和复查日期，避免人人以为别人处理。"
+        },
+        {
+          "stem": "42. The team represented a former feature without paying to restore it fully.",
+          "answer": "C",
+          "explanation": "C段指出，查验旧管道会耗去大部分预算，因此以不同颜色的铺砖标出旧喷泉位置。"
+        },
+        {
+          "stem": "43. An unexpected cold-weather activity changed assumptions about the space's seasonal value.",
+          "answer": "M",
+          "explanation": "M段冬季出现入口避风处交换图书的活动，打破团队以为寒冷季节庭院无用的预期。"
+        },
+        {
+          "stem": "44. Visitors could contribute initial suggestions without revealing their identities.",
+          "answer": "B",
+          "explanation": "B段借书台旁放纸卡收集意见，明确无需填写姓名。"
+        },
+        {
+          "stem": "45. Scheduling separate periods helped reduce conflict between equally legitimate uses.",
+          "answer": "K",
+          "explanation": "K段将亲子故事活动移至公布明确的晨间时段，其他时间保留普通使用，协调家庭与安静阅读需求。"
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-reading-borrowed-time",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 仔细阅读一：借来的时间",
+      "sectionKey": "reading",
+      "subtype": "detailed-reading",
+      "difficulty": 2,
+      "directions": "阅读完全原创的虚构项目短文，回答第46—50题，每题选择唯一最佳答案。",
+      "context": "When the fictional town of Larkford opened a time exchange, its organisers expected a simple arrangement. A resident who spent an hour helping someone would earn one hour of help in return. Painting a fence, practising a language and explaining a phone setting would all count equally. The system was meant to recognise useful work that seldom appeared on a bill.\n\nWithin a month, however, the organisers noticed an imbalance. Many people offered help, but few requested it. Members accumulated hours they never used. A questionnaire suggested that some feared appearing unable to manage their lives. Others assumed that asking for a small favour would waste somebody's time. One retired mechanic had repaired three bicycles but continued carrying his heavy shopping upstairs alone.\n\nThe organisers could have rewarded people for making requests. Instead, they invited several members to describe occasions when receiving help had allowed them to do something else well. The mechanic explained that assistance with shopping would leave him more energy for his workshop. A student said a neighbour's advice about cooking had helped her stop wasting food. These stories presented receiving help as a practical choice rather than a personal weakness.\n\nRequests gradually increased, but a second difficulty remained. Not every hour involved the same physical effort or level of responsibility. The organisers kept the equal-hour rule, while allowing members to refuse tasks and agree on clear limits before starting. Helping someone practise driving, for example, was excluded because the exchange could not provide suitable supervision.\n\nThe project did not eliminate awkwardness or disagreement. It did show that a fair-looking rule was not enough to create a working community. People also needed permission to ask, freedom to decline and a shared understanding of what the arrangement could reasonably offer. For the organisers, those conditions became more important than increasing the number of hours recorded each month.",
+      "rows": [
+        {
+          "stem": "46. What is the passage mainly about?",
+          "answer": "C",
+          "explanation": "全文从统一计时规则写到请求帮助的心理障碍及任务边界，末段总结公平规则之外还需参与条件；C概括整体，其他选项只取局部或反向理解。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Why practical skills should be paid according to market prices."
+            },
+            {
+              "label": "B",
+              "content": "How a town replaced professional services with volunteer labour."
+            },
+            {
+              "label": "C",
+              "content": "What a time exchange needed beyond a simple rule of equality."
+            },
+            {
+              "label": "D",
+              "content": "Why retired people contributed more useful work than students."
+            }
+          ]
+        },
+        {
+          "stem": "47. Why did some members hesitate to request help?",
+          "answer": "A",
+          "explanation": "第2段第4句：有人担心显得无法料理自己的生活，即被认为缺乏独立性。并未说余额不足或申请步骤复杂。",
+          "options": [
+            {
+              "label": "A",
+              "content": "They worried that doing so would suggest a lack of independence."
+            },
+            {
+              "label": "B",
+              "content": "They had not earned enough hours to make a request."
+            },
+            {
+              "label": "C",
+              "content": "They found the application process too complicated."
+            },
+            {
+              "label": "D",
+              "content": "They believed only urgent requests were permitted."
+            }
+          ]
+        },
+        {
+          "stem": "48. What can be inferred about the members' stories?",
+          "answer": "D",
+          "explanation": "第3段机械师节省体力做维修、学生通过建议减少浪费，说明接受帮助能支持其他有价值活动，改变人们对求助的理解。",
+          "options": [
+            {
+              "label": "A",
+              "content": "They proved that requesting help required less effort than offering it."
+            },
+            {
+              "label": "B",
+              "content": "They persuaded the organisers to remove the equal-hour rule."
+            },
+            {
+              "label": "C",
+              "content": "They showed that most requests involved expensive professional work."
+            },
+            {
+              "label": "D",
+              "content": "They helped members see receiving assistance as enabling other worthwhile activities."
+            }
+          ]
+        },
+        {
+          "stem": "49. Why was driving practice excluded from the exchange?",
+          "answer": "B",
+          "explanation": "第4段末句明确说无法提供合适的监督，而不是耗时、供需或车辆数量原因。",
+          "options": [
+            {
+              "label": "A",
+              "content": "It usually took longer than members could afford."
+            },
+            {
+              "label": "B",
+              "content": "The project lacked appropriate supervision for it."
+            },
+            {
+              "label": "C",
+              "content": "Too many members wanted to offer it as a service."
+            },
+            {
+              "label": "D",
+              "content": "It could not be recorded accurately in hours."
+            }
+          ]
+        },
+        {
+          "stem": "50. What is the author's attitude towards the revised exchange?",
+          "answer": "C",
+          "explanation": "末段既承认没有消除分歧，又肯定其展示了有效社区需要的条件，是有保留的肯定；并非全面否定或无条件赞扬。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Disappointed that it retained any formal rules."
+            },
+            {
+              "label": "B",
+              "content": "Certain that it had solved all problems of fairness."
+            },
+            {
+              "label": "C",
+              "content": "Positive about its lessons while aware of its limits."
+            },
+            {
+              "label": "D",
+              "content": "Uninterested in results that could not be counted."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-reading-slow-signs",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 仔细阅读二：慢一点的指示牌",
+      "sectionKey": "reading",
+      "subtype": "detailed-reading",
+      "difficulty": 2,
+      "directions": "阅读完全原创的虚构展馆短文，回答第51—55题，每题选择唯一最佳答案。",
+      "context": "At the fictional Hillstone Museum, visitors often asked where to begin. The entrance hall contained a bright screen listing every gallery, workshop and temporary exhibition. The information was accurate, yet staff answered the same question dozens of times a day. The museum's first response was to make the screen larger. This increased the amount of information visitors could see, but did little to help them choose.\n\nDesigner Lena proposed a different experiment. She placed three paper signs below the screen: 'I have twenty minutes', 'I am visiting with children' and 'I want a quiet place to explore'. Each suggested a short route and identified one place where visitors could change direction. The signs did not replace the full gallery list; they offered starting points for people who had not arrived with a detailed plan.\n\nSome curators worried that these routes would reduce visitors' freedom. Lena argued that a starting point need not become a fixed programme. To test this, staff followed a small number of consenting visitors and asked about their choices afterwards. Several had used a suggested route for the first room, then followed an object or topic that interested them. Others appreciated being told that a short visit could still be worthwhile.\n\nThe paper signs also exposed a problem the digital display had concealed. One route assumed that a staircase provided the quickest connection between two rooms, which was unhelpful to visitors using the lift. Staff revised the route and added travel time through the accessible entrance.\n\nAfter the trial, the museum kept the screen for detailed information and the simple signs for immediate decisions. Its aim was not to make every visitor behave efficiently or see the same objects. It was to reduce the uncertainty that prevented some people from beginning at all. More information had not been useless, but it became useful only when visitors could connect it with their own situations.",
+      "rows": [
+        {
+          "stem": "51. Why did enlarging the screen fail to solve the problem?",
+          "answer": "B",
+          "explanation": "第1段结尾：更大的屏幕增加可见信息，却几乎没有帮助访客作选择，问题在决策而非看不清。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The information about temporary exhibitions was inaccurate."
+            },
+            {
+              "label": "B",
+              "content": "Seeing more information did not make choosing a starting point easier."
+            },
+            {
+              "label": "C",
+              "content": "Visitors preferred receiving all information from staff members."
+            },
+            {
+              "label": "D",
+              "content": "The larger screen could not display the complete gallery list."
+            }
+          ]
+        },
+        {
+          "stem": "52. How did Lena's signs differ from the original display?",
+          "answer": "D",
+          "explanation": "第2段三个标题分别对应时间、带孩子、安静探索等实际情境，从访客的情况出发推荐起点。",
+          "options": [
+            {
+              "label": "A",
+              "content": "They required visitors to follow a complete fixed programme."
+            },
+            {
+              "label": "B",
+              "content": "They removed information about workshops and temporary shows."
+            },
+            {
+              "label": "C",
+              "content": "They ranked galleries according to the value of their objects."
+            },
+            {
+              "label": "D",
+              "content": "They connected suggested routes with visitors' circumstances."
+            }
+          ]
+        },
+        {
+          "stem": "53. What did the observations suggest about visitors' freedom?",
+          "answer": "A",
+          "explanation": "第3段有访客用建议路线进入第一间展室后，继续追随自己感兴趣的物品或主题，支持起点提示并不排除自主探索。",
+          "options": [
+            {
+              "label": "A",
+              "content": "An initial suggestion could support rather than prevent independent exploration."
+            },
+            {
+              "label": "B",
+              "content": "Visitors needed more detailed rules to avoid changing routes."
+            },
+            {
+              "label": "C",
+              "content": "Most visitors refused to try any route suggested by the museum."
+            },
+            {
+              "label": "D",
+              "content": "A route was useful only when visitors followed it to the end."
+            }
+          ]
+        },
+        {
+          "stem": "54. What does 'concealed' in the fourth paragraph most nearly mean?",
+          "answer": "C",
+          "explanation": "第4段说纸质路线暴露了此前数字屏幕未显现的无障碍问题；concealed在此意为kept from being noticed，不含已解决或被夸大的含义。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Made more serious."
+            },
+            {
+              "label": "B",
+              "content": "Solved successfully."
+            },
+            {
+              "label": "C",
+              "content": "Kept from being noticed."
+            },
+            {
+              "label": "D",
+              "content": "Explained in detail."
+            }
+          ]
+        },
+        {
+          "stem": "55. Which statement best expresses the passage's main message?",
+          "answer": "B",
+          "explanation": "首段信息足却难起步，末段强调信息要能联系自身情况才有用，故主旨是信息需帮助人作出可操作的决定。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Museums should replace digital technology with paper notices."
+            },
+            {
+              "label": "B",
+              "content": "Information works better when it helps people make relevant choices."
+            },
+            {
+              "label": "C",
+              "content": "Short museum visits are more educational than long ones."
+            },
+            {
+              "label": "D",
+              "content": "Visitor routes should direct everyone towards the most popular objects."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-translation-neighbourhood-meals",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 段落翻译：邻里食堂",
+      "sectionKey": "translation",
+      "subtype": "paragraph-translation",
+      "difficulty": 2,
+      "directions": "请将下面原创中文段落译成英语。情景为虚构，建议用时30分钟。",
+      "context": "在青禾社区，一间闲置的小屋被改造成邻里食堂。这里每天提供几种价格合理的饭菜，居民也可以自带餐盒打包。食堂并不只服务老年人，附近工作的年轻人同样欢迎。为了在保证食物新鲜的同时减少浪费，工作人员会提前了解大致用餐人数，并根据剩余食物调整第二天的准备量。每周五，居民还能提出菜单建议，让这间小食堂逐渐成为交流日常生活的地方。",
+      "rows": [
+        {
+          "stem": "56. 请将所给段落译成英语。",
+          "answer": "In Qinghe Community, an unused small building has been turned into a neighbourhood dining hall. It offers several reasonably priced dishes every day, and residents can also bring their own food containers for takeaway meals. The dining hall does not serve only older people; young people working nearby are welcome as well. To reduce waste while ensuring that food is fresh, the staff find out approximately how many people will eat there in advance and adjust the amount prepared for the following day according to the food left over. Every Friday, residents can also suggest dishes for the menu, gradually making this small dining hall a place to share their everyday experiences.",
+          "explanation": "仅供自评，不是唯一标准答案。核对五组信息：闲置小屋改造、合理价格与自带餐盒、服务不同年龄人群、保持新鲜并按预计人数与剩余量调整备餐、周五菜单建议与交流作用。可使用be converted into、affordable meals等同义表达；注意does not serve only与does not serve的含义不同，不可漏掉年轻人也受欢迎。"
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p1-writing-shared-equipment",
+      "paper": 1,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第一套 · 写作：校园共享用品建议",
+      "sectionKey": "writing",
+      "subtype": "proposal",
+      "difficulty": 2,
+      "directions": "For this part, you are allowed 30 minutes to write a proposal to your student union about sharing rarely used equipment on campus. Describe a need, explain a benefit and suggest practical rules. Write at least 120 words but no more than 180 words.",
+      "rows": [
+        {
+          "stem": "57. Write a proposal for a campus equipment-sharing service.",
+          "answer": "Dear Student Union,\n\nI would like to suggest a small equipment-sharing service for students. Many of us occasionally need items such as a toolbox or a projector stand, but buying them for a single activity is costly and creates storage problems.\n\nA shared collection would reduce unnecessary purchases and make student activities easier to organise. We could begin with a limited number of safe, durable items and expand the collection according to actual demand. A room near the student activity centre would be a convenient collection point.\n\nClear rules would be essential. Borrowers should reserve items, check their condition before leaving and return them by an agreed time. Basic instructions should accompany unfamiliar equipment. Rather than collecting a large membership fee, the union could ask student societies to contribute items they no longer use.\n\nI hope you will consider a short trial and invite users to suggest improvements.\n\nYours sincerely,\nA Student",
+          "explanation": "仅供自评，不是唯一标准答案。参考文完成需求、好处、规则三项任务，采用建议书语气，并给出小规模试点、预约检查、归还期限和使用说明。检查自己的文章是否有明确对象与建议、具体论据、合理分段，字数是否为120—180词；无需照搬参考方案或措辞。"
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-news-water-station",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 听力新闻一：饮水点试用",
+      "sectionKey": "listening",
+      "subtype": "news",
+      "difficulty": 2,
+      "directions": "以下为完全原创的虚构新闻情景。听材料，回答第1—2题。",
+      "transcript": "The fictional town of Marlow Bay has installed three public drinking-water stations along its riverside path. The stations are part of a summer trial designed to make carrying a reusable bottle more convenient. They were originally planned for the busiest entrances, but path users pointed out that those places were already close to cafes. Two stations were therefore moved to the longer stretch between the boat club and the playground. Each station has a lower tap that can be reached from a seated position. Water quality will be checked regularly by the town's maintenance team, and a notice will show the date of the latest check. Residents are being asked to report leaking taps through a telephone number printed on each station. The trial budget covers installation and maintenance; there is no charge for filling a bottle.",
+      "rows": [
+        {
+          "stem": "1. Why were two water stations moved from the original locations?",
+          "answer": "D",
+          "explanation": "证据在第3—4句：繁忙入口已靠近咖啡馆，于是两处移到较长、原先缺少服务的中间路段。不是因入口有建设困难。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Maintenance vehicles could not reach the entrances."
+            },
+            {
+              "label": "B",
+              "content": "The cafes objected to the installation of public taps."
+            },
+            {
+              "label": "C",
+              "content": "More visitors used the playground than the entrances."
+            },
+            {
+              "label": "D",
+              "content": "The original locations already offered nearby access to drinks."
+            }
+          ]
+        },
+        {
+          "stem": "2. What information will be displayed at each station?",
+          "answer": "B",
+          "explanation": "证据在第6句：告示显示最近一次水质检查日期。其他信息如服务时长、用水量并未提及。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The amount of water used during the previous day."
+            },
+            {
+              "label": "B",
+              "content": "The date when the water quality was last checked."
+            },
+            {
+              "label": "C",
+              "content": "The names of businesses supporting the station."
+            },
+            {
+              "label": "D",
+              "content": "The charge for bottles larger than a certain size."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-news-art-box",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 听力新闻二：家庭美术借用箱",
+      "sectionKey": "listening",
+      "subtype": "news",
+      "difficulty": 2,
+      "directions": "以下为完全原创的虚构新闻情景。听材料，回答第3—4题。",
+      "transcript": "The Eastfield Arts Centre will lend creative activity boxes to families from next weekend. Each box contains washable paints, brushes, simple printing tools and a booklet of suggested activities. Families may borrow a box for ten days and do not need to enrol in a class. The idea came from parents who enjoyed the centre's workshops but could not attend regularly because their work schedules changed. Unlike the workshops, the boxes do not aim at producing one finished object. Children are encouraged to try materials in different ways, and parents are advised not to correct every result. Used paint will be replaced when a box is returned, but families must wash and dry the tools. Twenty boxes will be available initially. The centre plans to add more only after it learns which materials are used most often and which instructions cause confusion.",
+      "rows": [
+        {
+          "stem": "3. Whose needs led to the activity-box service?",
+          "answer": "C",
+          "explanation": "证据在第4句：喜欢工作坊但因工作时间变化不能定期参加的家长，促成可在家使用的借用箱服务。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Art teachers seeking examples of children's finished work."
+            },
+            {
+              "label": "B",
+              "content": "Children preparing for a local painting competition."
+            },
+            {
+              "label": "C",
+              "content": "Parents unable to attend workshops on a regular schedule."
+            },
+            {
+              "label": "D",
+              "content": "Families wanting to sell unused art materials."
+            }
+          ]
+        },
+        {
+          "stem": "4. What must families do before returning a box?",
+          "answer": "A",
+          "explanation": "证据在第7句：中心补充已用颜料，但家庭须清洗并晾干工具。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Clean and dry the tools."
+            },
+            {
+              "label": "B",
+              "content": "Replace all the paint they have used."
+            },
+            {
+              "label": "C",
+              "content": "Complete every activity in the booklet."
+            },
+            {
+              "label": "D",
+              "content": "Enrol their children in a follow-up workshop."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-news-lost-property",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 听力新闻三：公交失物认领",
+      "sectionKey": "listening",
+      "subtype": "news",
+      "difficulty": 2,
+      "directions": "以下为完全原创的虚构新闻情景。听材料，回答第5—7题。",
+      "transcript": "North Vale's bus company is changing how passengers collect lost property. From Tuesday, common items such as umbrellas and gloves will be stored at the central station instead of the vehicle depot outside town. Passengers can check a daily list on the company's website, although photographs of identity documents will never be published. To collect an item, its owner must describe a feature that does not appear in the public listing. The company says this is more useful than asking everyone for a receipt, since many lost objects were bought years ago or received as gifts. Valuable items will continue to be held in a secure office and collected by appointment. Unclaimed ordinary items will be donated after ninety days. The new arrangement follows a passenger survey in which distance from the depot was the most common reason for abandoning a search.",
+      "rows": [
+        {
+          "stem": "5. Where will ordinary lost items be kept under the new arrangement?",
+          "answer": "B",
+          "explanation": "证据在第2句：雨伞、手套等普通物品改存中心车站，不再放郊外车库。",
+          "options": [
+            {
+              "label": "A",
+              "content": "At the bus company's depot outside town."
+            },
+            {
+              "label": "B",
+              "content": "At the central bus station."
+            },
+            {
+              "label": "C",
+              "content": "In the vehicles where they were found."
+            },
+            {
+              "label": "D",
+              "content": "At a charity's collection office."
+            }
+          ]
+        },
+        {
+          "stem": "6. How must an owner demonstrate that an item belongs to them?",
+          "answer": "D",
+          "explanation": "证据在第4句：描述公开清单未披露的特征；第5句特意说明为何不普遍要求收据。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Show the original receipt for the item."
+            },
+            {
+              "label": "B",
+              "content": "Provide a photograph from the public listing."
+            },
+            {
+              "label": "C",
+              "content": "Name the employee who discovered the item."
+            },
+            {
+              "label": "D",
+              "content": "Describe a detail not included in the public list."
+            }
+          ]
+        },
+        {
+          "stem": "7. What prompted the change?",
+          "answer": "A",
+          "explanation": "证据在末句：虚构乘客调查中，车库太远是放弃寻物的最常见原因。这里只报告情景内的调查，并无现实研究主张。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Passengers found the existing collection location inconvenient."
+            },
+            {
+              "label": "B",
+              "content": "The company needed more space for valuable objects."
+            },
+            {
+              "label": "C",
+              "content": "Too many passengers were making false ownership claims."
+            },
+            {
+              "label": "D",
+              "content": "Charities requested more frequent donations of lost items."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-conversation-rooftop-trial",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 长对话一：屋顶花园试验记录",
+      "sectionKey": "listening",
+      "subtype": "conversation",
+      "difficulty": 2,
+      "directions": "听下面的原创对话，回答第8—11题。学生与校园项目均为虚构。",
+      "transcript": "W: I've read your report on the rooftop vegetable beds. The photographs look good, but I couldn't follow the comparison between the two watering methods.\nM: I used the same number of plants in each bed. One bed received water every morning, and the other received it every second evening.\nW: Were the beds otherwise similar?\nM: I thought so. Then I noticed that the wall shaded the second bed for part of the afternoon.\nW: That makes it difficult to say whether the watering schedule caused the difference.\nM: Yes. I was tempted to leave out the comparison altogether.\nW: You don't have to. Explain the problem and say what you can still learn from the records. For example, did you keep track of how much water you used?\nM: I did. The second method used less water, but I cannot claim that it would work equally well in a sunnier position.\nW: Exactly. What would you change in another trial?\nM: I would place the beds side by side away from the wall and measure the water more carefully. I would also photograph them at the same time each week.\nW: That sounds sensible. Your report should show how you reached your conclusions, including the uncertainty.\nM: So an imperfect experiment can still make a useful report?\nW: Certainly, if you distinguish what you observed from what you merely suspect. Hiding a limitation would make the report less useful to the next group.",
+      "rows": [
+        {
+          "stem": "8. What concerns the woman about the report?",
+          "answer": "C",
+          "explanation": "证据在女士首句及后续追问：两种浇水方法的对比不清楚，两个种植床是否可比是核心问题。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The photographs show too few varieties of vegetables."
+            },
+            {
+              "label": "B",
+              "content": "The report contains no record of the watering times."
+            },
+            {
+              "label": "C",
+              "content": "The comparison does not clearly separate possible causes."
+            },
+            {
+              "label": "D",
+              "content": "The plants in the two beds were counted incorrectly."
+            }
+          ]
+        },
+        {
+          "stem": "9. What difference between the beds complicates the comparison?",
+          "answer": "A",
+          "explanation": "证据在男士第二轮回答：第二个种植床下午部分时间受到墙的遮阴，与第一个光照条件不同。",
+          "options": [
+            {
+              "label": "A",
+              "content": "One bed received shade during part of the afternoon."
+            },
+            {
+              "label": "B",
+              "content": "One bed contained fewer plants from the beginning."
+            },
+            {
+              "label": "C",
+              "content": "The beds were photographed in different seasons."
+            },
+            {
+              "label": "D",
+              "content": "The plants were grown in different types of soil."
+            }
+          ]
+        },
+        {
+          "stem": "10. What can the man state on the basis of his records?",
+          "answer": "B",
+          "explanation": "证据在中段男士回答：第二种方法确实少用水，但不能声称在更晒的位置仍同样有效。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Evening watering always produces healthier vegetables."
+            },
+            {
+              "label": "B",
+              "content": "The second method used a smaller amount of water."
+            },
+            {
+              "label": "C",
+              "content": "Shade was the only reason the second bed performed differently."
+            },
+            {
+              "label": "D",
+              "content": "Both methods would work equally well without the wall."
+            }
+          ]
+        },
+        {
+          "stem": "11. What does the woman advise the man to do?",
+          "answer": "D",
+          "explanation": "证据在末段：区分观察所得与推测，说明局限，才能给下一组提供有用报告；并非删掉所有不完美的数据。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Remove every comparison from the final report."
+            },
+            {
+              "label": "B",
+              "content": "Repeat the trial before writing anything about it."
+            },
+            {
+              "label": "C",
+              "content": "Choose the conclusion that best supports the project."
+            },
+            {
+              "label": "D",
+              "content": "Explain the limitations and separate observation from assumption."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-conversation-advice-desk",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 长对话二：咨询台预约说明",
+      "sectionKey": "listening",
+      "subtype": "conversation",
+      "difficulty": 2,
+      "directions": "听下面的原创对话，回答第12—15题。人物与学校均为虚构。",
+      "transcript": "M: Students keep missing appointments at the careers advice desk. Do you think we should send more reminders?\nW: I looked at last week's messages. Most students received reminders, but several thought their meetings were online when they were actually in person.\nM: The room number appears at the bottom of the email.\nW: Yes, below three paragraphs about the service. On a phone, students have to scroll to find it. We should put the meeting type, location and time at the top.\nM: Good idea. Could we also use different colours for online and in-person appointments?\nW: We can, but the words must still be clear. Some students print messages in black and white, and colour alone would not help them.\nM: What about students who arrive late? The next person loses part of their appointment.\nW: The advisers suggest keeping the original finishing time. A late arrival could arrange another meeting if more discussion is needed.\nM: That seems fair, though we should explain it before students book.\nW: Agreed. I'd also like to test the revised email with students who have never used the service.\nM: How will you do that?\nW: Give them a sample message and ask where they would go, when they would arrive and what they would bring. We can learn more from those answers than from asking whether the email looks attractive.\nM: I'll prepare samples for both meeting types this afternoon.",
+      "rows": [
+        {
+          "stem": "12. Why did several students miss their appointments?",
+          "answer": "B",
+          "explanation": "证据在女士第一次发言：提醒已收到，但误将线下面谈理解成线上会议；关键是形式误解。",
+          "options": [
+            {
+              "label": "A",
+              "content": "They received the reminders after their appointments."
+            },
+            {
+              "label": "B",
+              "content": "They misunderstood how the meetings would take place."
+            },
+            {
+              "label": "C",
+              "content": "The careers desk had changed its office without notice."
+            },
+            {
+              "label": "D",
+              "content": "Their appointments were shorter than they expected."
+            }
+          ]
+        },
+        {
+          "stem": "13. Why does the woman oppose relying on colour alone?",
+          "answer": "C",
+          "explanation": "证据在女士第三轮：部分人用黑白方式打印邮件，颜色本身无法帮助区分。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Students disagree about which colours are attractive."
+            },
+            {
+              "label": "B",
+              "content": "The email system cannot display more than one colour."
+            },
+            {
+              "label": "C",
+              "content": "Some students read printed messages without colour."
+            },
+            {
+              "label": "D",
+              "content": "Advisers need to change meeting types too frequently."
+            }
+          ]
+        },
+        {
+          "stem": "14. What do the advisers suggest for a late arrival?",
+          "answer": "D",
+          "explanation": "证据在中段：保留原结束时间，若需继续讨论另约会议，避免侵占后一位的时段。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Cancel the appointment immediately."
+            },
+            {
+              "label": "B",
+              "content": "Shorten the following student's meeting."
+            },
+            {
+              "label": "C",
+              "content": "Move all later appointments to another day."
+            },
+            {
+              "label": "D",
+              "content": "End the meeting at the originally scheduled time."
+            }
+          ]
+        },
+        {
+          "stem": "15. How will the revised email be tested?",
+          "answer": "A",
+          "explanation": "证据在最后女士发言：给新用户样例，问到哪里、何时到、带什么，以检验能否正确行动。",
+          "options": [
+            {
+              "label": "A",
+              "content": "By checking whether new users can act correctly on its instructions."
+            },
+            {
+              "label": "B",
+              "content": "By asking experienced users to select their favourite colour."
+            },
+            {
+              "label": "C",
+              "content": "By counting how many advisers prefer the new layout."
+            },
+            {
+              "label": "D",
+              "content": "By comparing the length of online and in-person meetings."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-passage-community-radio",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 听力篇章一：社区广播的停顿",
+      "sectionKey": "listening",
+      "subtype": "passage",
+      "difficulty": 2,
+      "directions": "听下面的原创短文，回答第16—18题。所述广播项目为虚构。",
+      "transcript": "When a small community radio team began recording interviews with local shopkeepers, its editor, Ben, removed nearly every pause. He wanted each programme to sound lively and professional. The first interview was clear and fast, but the shopkeeper who listened to it afterwards felt that something important had disappeared.\nShe had spoken about closing her family shop for the final time. Before describing how she handed over the keys, she had paused to collect her thoughts. Without that silence, her account sounded like a list of practical tasks rather than a difficult personal experience.\nBen returned to the original recording. He kept some pauses, shortened others and removed sections where the speaker had simply searched for a date. The resulting programme was still concise, but its pace changed with the story.\nThe team then wrote a short editing guide. It advised editors to ask what a pause was doing before deciding whether to cut it. The guide did not demand that all recordings remain untouched. Traffic noise, repeated questions and unrelated interruptions could still be removed.\nFor Ben, the experience changed the meaning of good editing. It was not a race to fit the greatest number of words into the available minutes. It was a way of helping listeners understand both the information and the speaker's relationship to it.",
+      "rows": [
+        {
+          "stem": "16. What did the shopkeeper dislike about the first edited interview?",
+          "answer": "A",
+          "explanation": "证据在第2段：去掉交钥匙前的停顿，讲述变成办事清单，失去关店时的个人情感。",
+          "options": [
+            {
+              "label": "A",
+              "content": "It no longer conveyed the emotional weight of her experience."
+            },
+            {
+              "label": "B",
+              "content": "It included factual errors about the date her shop closed."
+            },
+            {
+              "label": "C",
+              "content": "It allowed traffic noise to interrupt her account."
+            },
+            {
+              "label": "D",
+              "content": "It spent too much time describing practical tasks."
+            }
+          ]
+        },
+        {
+          "stem": "17. What did the new editing guide recommend?",
+          "answer": "D",
+          "explanation": "证据在第4段：先判断停顿起什么作用，再决定删不删；不是全部保留或全部缩短。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Keeping every recording exactly as it was made."
+            },
+            {
+              "label": "B",
+              "content": "Removing any pause longer than a fixed number of seconds."
+            },
+            {
+              "label": "C",
+              "content": "Asking speakers to avoid emotional subjects."
+            },
+            {
+              "label": "D",
+              "content": "Considering the function of a pause before removing it."
+            }
+          ]
+        },
+        {
+          "stem": "18. How did Ben's understanding of good editing change?",
+          "answer": "C",
+          "explanation": "证据在末段：编辑要帮助理解信息及说话人与信息的关系，而不是单位时间塞入最多词句。",
+          "options": [
+            {
+              "label": "A",
+              "content": "He began to value speed above all other qualities."
+            },
+            {
+              "label": "B",
+              "content": "He decided that speakers should edit their own interviews."
+            },
+            {
+              "label": "C",
+              "content": "He saw it as helping listeners understand meaning and feeling."
+            },
+            {
+              "label": "D",
+              "content": "He believed that shorter programmes always attracted more listeners."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-passage-tour-guide",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 听力篇章二：新导览员的练习",
+      "sectionKey": "listening",
+      "subtype": "passage",
+      "difficulty": 2,
+      "directions": "听下面的原创短文，回答第19—21题。人物及场馆为虚构。",
+      "transcript": "For her first month as a volunteer guide at a local transport collection, Iona memorised a long script. She could describe every vehicle's age, engine and former route. Yet visitors often walked away before she reached the end. She assumed she needed to speak more confidently, so she practised in front of a mirror. The problem continued.\nAn experienced guide suggested that Iona begin with a question visitors could answer without specialist knowledge. Standing beside an old delivery bicycle, she asked what they would find hardest about using it for a day's work. People mentioned the heavy basket, the narrow seat and the weather. Their responses gave her natural openings for explaining the bicycle's design.\nIona did not abandon factual preparation. She still checked dates and technical details before every tour. What changed was the order in which she used them. Rather than presenting everything she knew, she selected information that connected with the questions the group was already considering.\nShe also learned to leave some questions unanswered for a moment. Visitors sometimes offered useful explanations to one another. By the end of the season, Iona's tours contained fewer facts but more discussion. She judged their success partly by the questions people asked afterwards, not simply by whether she had delivered every sentence of her script.",
+      "rows": [
+        {
+          "stem": "19. What did Iona initially believe was wrong with her tours?",
+          "answer": "D",
+          "explanation": "证据在第1段：她以为需要更自信地说话，所以对镜练习；并不是认为掌握事实不够。",
+          "options": [
+            {
+              "label": "A",
+              "content": "She had chosen vehicles unfamiliar to visitors."
+            },
+            {
+              "label": "B",
+              "content": "She had not memorised enough technical information."
+            },
+            {
+              "label": "C",
+              "content": "She asked questions that were too difficult."
+            },
+            {
+              "label": "D",
+              "content": "She did not speak with enough confidence."
+            }
+          ]
+        },
+        {
+          "stem": "20. What was useful about the opening question concerning the bicycle?",
+          "answer": "B",
+          "explanation": "证据在第2段：访客不用专业知识就能说篮子重、座椅窄、受天气影响，这些回答给设计讲解提供自然切入点。",
+          "options": [
+            {
+              "label": "A",
+              "content": "It tested whether visitors knew the bicycle's original route."
+            },
+            {
+              "label": "B",
+              "content": "It connected familiar concerns with the vehicle's design."
+            },
+            {
+              "label": "C",
+              "content": "It allowed Iona to avoid checking technical details."
+            },
+            {
+              "label": "D",
+              "content": "It ensured that every visitor gave the same answer."
+            }
+          ]
+        },
+        {
+          "stem": "21. How did Iona assess her tours by the end of the season?",
+          "answer": "A",
+          "explanation": "证据在最后一句：部分依据是人们随后提出的问题，而不只是是否完整说完讲稿。",
+          "options": [
+            {
+              "label": "A",
+              "content": "By considering the questions they encouraged visitors to ask."
+            },
+            {
+              "label": "B",
+              "content": "By counting how many vehicle facts she mentioned."
+            },
+            {
+              "label": "C",
+              "content": "By checking whether visitors remembered her entire script."
+            },
+            {
+              "label": "D",
+              "content": "By comparing the length of her tours with other guides'."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-passage-moving-office",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 听力篇章三：办公室搬迁清单",
+      "sectionKey": "listening",
+      "subtype": "passage",
+      "difficulty": 2,
+      "directions": "听下面的原创短文，回答第22—25题。人物与公司为虚构。",
+      "transcript": "A small design company asked its newest employee, Sami, to help organise a move to another office. He began by listing desks, computers and boxes of paper. His manager then asked him to spend one morning watching how the office actually worked. Sami soon noticed items that never appeared on the official equipment list: a step used to reach high shelves, a lamp borrowed between desks and a board where urgent questions were written.\nHe added these objects to the moving plan, along with notes about their uses. He also discovered that the team relied on a quiet corner for short private conversations. The new office had more floor space, but its open arrangement did not provide a similar place.\nRather than ordering permanent walls immediately, the company rented two movable screens. Staff tested several positions during the first week and chose a location away from the entrance. The arrangement was not completely soundproof, so sensitive discussions still took place in a meeting room.\nAfter the move, Sami checked his list with each team member. One missing item was not an object at all: the informal habit of checking the question board before leaving. He helped place the board beside the new exit. The move taught him that relocating a workplace involved preserving useful routines as well as transporting furniture.",
+      "rows": [
+        {
+          "stem": "22. What did Sami's manager ask him to do before completing the moving list?",
+          "answer": "C",
+          "explanation": "证据在第1段第3句：用一个上午观察办公室实际如何运作，由此发现正式设备清单外的物品。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Measure every desk in the new office."
+            },
+            {
+              "label": "B",
+              "content": "Ask employees to pack their own computers."
+            },
+            {
+              "label": "C",
+              "content": "Observe the everyday use of the current office."
+            },
+            {
+              "label": "D",
+              "content": "Remove objects not on the official equipment list."
+            }
+          ]
+        },
+        {
+          "stem": "23. What did the new office lack despite having more space?",
+          "answer": "A",
+          "explanation": "证据在第2段末：新办公室面积更大，却没有与原有安静谈话角相似的位置。",
+          "options": [
+            {
+              "label": "A",
+              "content": "A suitable corner for brief private conversations."
+            },
+            {
+              "label": "B",
+              "content": "Enough shelves for the company's paper records."
+            },
+            {
+              "label": "C",
+              "content": "A separate entrance for visiting customers."
+            },
+            {
+              "label": "D",
+              "content": "Places where employees could borrow equipment."
+            }
+          ]
+        },
+        {
+          "stem": "24. Why did the company rent movable screens?",
+          "answer": "D",
+          "explanation": "证据在第3段：没有立即建固定墙，而是租屏风让员工试摆不同位置；说明是先检验布置再固定方案。",
+          "options": [
+            {
+              "label": "A",
+              "content": "To make every conversation completely soundproof."
+            },
+            {
+              "label": "B",
+              "content": "To divide the office into permanent individual rooms."
+            },
+            {
+              "label": "C",
+              "content": "To display instructions for the moving company."
+            },
+            {
+              "label": "D",
+              "content": "To try different arrangements before committing to one."
+            }
+          ]
+        },
+        {
+          "stem": "25. Why was the question board placed beside the new exit?",
+          "answer": "B",
+          "explanation": "证据在最后一段：旧办公室有离开前查看问题板的习惯，把它放在新出口旁有助于延续这个流程。",
+          "options": [
+            {
+              "label": "A",
+              "content": "The board was too large to fit anywhere else."
+            },
+            {
+              "label": "B",
+              "content": "Its location could support an established working habit."
+            },
+            {
+              "label": "C",
+              "content": "Visitors needed to read it before entering the office."
+            },
+            {
+              "label": "D",
+              "content": "The manager wanted to stop staff holding private conversations."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-cloze-reading-journal",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 选词填空：阅读日志的新用法",
+      "sectionKey": "cloze",
+      "subtype": "banked-cloze",
+      "difficulty": 2,
+      "directions": "阅读短文，从A—O十五个词中选择十个填入第26—35空，每词限用一次。",
+      "context": "At a fictional college, an English teacher asked students to keep a reading journal. Her original [26] was to encourage regular reading outside class. Students recorded the title of each text and wrote a short summary. Although most completed the task, their entries often sounded [27], as if they had all followed the same pattern.\n\nThe teacher decided to change the questions. Instead of simply describing a text, students would [28] one sentence that surprised them and explain why. They could also mention a passage they did not understand. This gave them [29] to record confusion rather than hide it behind a polished summary.\n\nAt first, several students worried that admitting difficulty would [30] their grades. The teacher explained that she would assess the quality of their attention, not whether they understood everything at once. She shared an entry from her own reading to [31] how an unanswered question could lead to further thought.\n\nThe new journals became more varied. Some students made connections with family experiences, while others challenged an author's [32]. Class discussions also changed because the teacher was now [33] of common difficulties before planning a lesson. The journal was no longer merely a record of pages completed. It became a [34] between private reading and shared discussion. Students still wrote summaries when these were useful, but they now had a [35] purpose for writing: to notice and develop their own responses to a text.",
+      "wordBank": [
+        {
+          "label": "A",
+          "content": "reduce"
+        },
+        {
+          "label": "B",
+          "content": "bridge"
+        },
+        {
+          "label": "C",
+          "content": "similar"
+        },
+        {
+          "label": "D",
+          "content": "aware"
+        },
+        {
+          "label": "E",
+          "content": "permission"
+        },
+        {
+          "label": "F",
+          "content": "select"
+        },
+        {
+          "label": "G",
+          "content": "clearer"
+        },
+        {
+          "label": "H",
+          "content": "aim"
+        },
+        {
+          "label": "I",
+          "content": "demonstrate"
+        },
+        {
+          "label": "J",
+          "content": "assumptions"
+        },
+        {
+          "label": "K",
+          "content": "immediately"
+        },
+        {
+          "label": "L",
+          "content": "quantity"
+        },
+        {
+          "label": "M",
+          "content": "borrow"
+        },
+        {
+          "label": "N",
+          "content": "silent"
+        },
+        {
+          "label": "O",
+          "content": "removed"
+        }
+      ],
+      "rows": [
+        {
+          "stem": "26. The teacher's original [26] was to encourage regular reading.",
+          "answer": "H",
+          "explanation": "第1段：aim表示布置日志的目的，后面的to encourage是具体内容；quantity不表目的。"
+        },
+        {
+          "stem": "27. The entries often sounded [27].",
+          "answer": "C",
+          "explanation": "第1段后半句as if ... same pattern解释前空，说明文章听起来雷同，因此选similar。"
+        },
+        {
+          "stem": "28. Students would [28] one surprising sentence.",
+          "answer": "F",
+          "explanation": "第2段：select one sentence表示从阅读材料中挑选一个使自己惊讶的句子并解释原因。borrow指借用，不能准确表达此处按个人阅读反应挑选例句的任务。"
+        },
+        {
+          "stem": "29. Students had [29] to record confusion.",
+          "answer": "E",
+          "explanation": "第2段：permission to do表示被允许坦诚记录困惑，与hide形成对照。"
+        },
+        {
+          "stem": "30. Students worried that difficulty would [30] their grades.",
+          "answer": "A",
+          "explanation": "第3段：担忧承认困难降低成绩，reduce grades符合担忧的方向；removed不是情态动词后的原形。"
+        },
+        {
+          "stem": "31. The teacher shared her entry to [31] the value of a question.",
+          "answer": "I",
+          "explanation": "第3段：用自己的日志举例说明，demonstrate how引出示范内容，不能用borrow how。"
+        },
+        {
+          "stem": "32. Some students challenged an author's [32].",
+          "answer": "J",
+          "explanation": "第4段：assumptions是可被质疑的观点前提，且为复数名词；quantity不是这里可讨论的作者论证内容。"
+        },
+        {
+          "stem": "33. The teacher was now [33] of common difficulties.",
+          "answer": "D",
+          "explanation": "第4段：be aware of表示了解到、意识到，说明教师能按共同困难备课。其他形容词不与of构成此含义的搭配。"
+        },
+        {
+          "stem": "34. The journal became a [34] between reading and discussion.",
+          "answer": "B",
+          "explanation": "第4段：bridge between ... and ... 比喻连接个人阅读与共同讨论的桥梁。"
+        },
+        {
+          "stem": "35. Students had a [35] purpose for writing.",
+          "answer": "G",
+          "explanation": "末句冒号说明现在更明确的写作目的，clearer修饰purpose；immediately为副词不适用。"
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-matching-community-cookbook",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 长篇匹配：一本社区食谱如何成形",
+      "sectionKey": "matching",
+      "subtype": "information-matching",
+      "difficulty": 2,
+      "directions": "下面是一篇完全原创的虚构项目记录。阅读A—N段，将第36—45题的信息与对应段落匹配。每题选一个段落；有四段未被选用。",
+      "context": "A) The idea for a community cookbook began at a shared lunch in the fictional district of Elm Reach. Guests brought dishes from their own kitchens, and several people asked for recipes before leaving. Volunteer organiser Rosa offered to collect them in a booklet. She imagined a straightforward task: gather ingredients, list the steps and add a photograph. The first interviews soon showed how much knowledge was missing from that simple format.\n\nB) One contributor described flour as something she added until the dough felt right. Another measured rice with a cup that had lost its handle years earlier. Neither could immediately give the quantities a beginner would need. Instead of asking them to invent numbers from memory, Rosa arranged to watch them cook. Volunteers measured ingredients during preparation and asked contributors to confirm that the resulting written instructions still described their usual methods.\n\nC) Photographs introduced a different difficulty. The most attractive images showed finished dishes on carefully arranged tables, but they did little to explain the cooking. One volunteer suggested photographing the dough before and after resting, or showing how finely an onion should be cut. The booklet eventually included fewer large pictures of finished meals and more small images of stages that new cooks might otherwise find hard to recognise.\n\nD) Several contributors wanted to include stories about relatives who had taught them to cook. Rosa welcomed these accounts but did not assume that every family detail belonged in print. Each contributor received a draft and could remove names or shorten personal passages. One woman kept her grandfather's cooking advice but removed the description of a family disagreement. The recipe remained useful without requiring her to share more than she wished.\n\nE) The team had planned to arrange recipes by the age of the people contributing them. A trial reader found this interesting but inconvenient when she wanted something quick for dinner. After discussion, the volunteers organised the main sections around everyday needs: meals for one, dishes that could be prepared ahead and food suitable for sharing. A separate index still allowed readers to find recipes by contributor, ingredient or dish name.\n\nF) Testing required people who had not watched the original cooking sessions. A confident volunteer could easily fill gaps from experience, so the team deliberately invited several beginners. They were asked to follow the written instructions without receiving additional spoken advice. When someone stopped to ask what 'moderate heat' meant, the team recorded the difficulty instead of treating it as the reader's fault. These moments identified where the instructions needed improvement.\n\nG) One recipe called for a vegetable sold only during a short part of the year. Its contributor suggested an alternative, but warned that the replacement released more water during cooking. Rather than listing the two vegetables as completely interchangeable, the team added a separate note about the change in cooking time. They learned that offering a substitute was useful only when readers also understood how it might affect the process.\n\nH) The volunteers initially considered adding a claim that the collection offered healthier versions of traditional dishes. Nobody on the team had the qualifications or information needed to support such a statement. They removed it and described ingredients and portions directly instead. Recipes containing common allergens were clearly marked, but the booklet did not promise to meet every dietary requirement. Readers were encouraged to check ingredients for their own circumstances.\n\nI) Printing costs forced the group to make choices. A glossy cover would have made the booklet look like a shop publication, but would have reduced the money available for additional copies. The team chose a simple cover and a binding that allowed the pages to lie open on a kitchen table. Their priority was an object that people could actually cook from, rather than one that looked expensive on a shelf.\n\nJ) Distribution also needed planning. Giving every copy away at the launch would have been easy, but people working that evening would have missed out. Copies were therefore divided among the library, a local food shop and the community centre, with collection available at different times. A free digital version contained the same instructions. Contributors received printed copies separately, so they did not have to compete with other readers to obtain their own work.\n\nK) After publication, a reader noticed that one instruction said to add salt twice. The mistake was small, but it revealed the need for a clear correction process. The team posted a dated correction online and placed a slip inside copies that had not yet been collected. They also invited readers to report unclear steps through one email address, making it easier to gather feedback instead of losing it across several volunteers' messages.\n\nL) The booklet did not turn every reader into a regular cook. Some people enjoyed the family stories but tried only one dish. Others used it to talk with neighbours about ingredients they had not bought before. Rosa resisted treating these responses as disappointing simply because they differed from the original plan. The publication had created several ways to participate, and preparing every recipe was not the only meaningful form of involvement.\n\nM) A second edition was discussed before the first had been distributed completely. Suggestions included more photographs, translated instructions and a section on using leftovers. The team decided to wait through a full year of reader feedback before choosing additions. Seasonal use might reveal needs that were invisible during the launch month. This delay was intended to make the next edition more useful, not to suggest that the first one was beyond improvement.\n\nN) For Rosa, the project changed the meaning of collecting a recipe. A finished page could hide the patient work of watching, questioning, testing and gaining permission. The volunteers had translated everyday experience into instructions for people who did not share that experience. They had also learned to keep contributors involved in decisions. The cookbook succeeded when it made knowledge easier to use without pretending that the people behind it were unimportant.",
+      "wordBank": [
+        {
+          "label": "A",
+          "content": "Paragraph A"
+        },
+        {
+          "label": "B",
+          "content": "Paragraph B"
+        },
+        {
+          "label": "C",
+          "content": "Paragraph C"
+        },
+        {
+          "label": "D",
+          "content": "Paragraph D"
+        },
+        {
+          "label": "E",
+          "content": "Paragraph E"
+        },
+        {
+          "label": "F",
+          "content": "Paragraph F"
+        },
+        {
+          "label": "G",
+          "content": "Paragraph G"
+        },
+        {
+          "label": "H",
+          "content": "Paragraph H"
+        },
+        {
+          "label": "I",
+          "content": "Paragraph I"
+        },
+        {
+          "label": "J",
+          "content": "Paragraph J"
+        },
+        {
+          "label": "K",
+          "content": "Paragraph K"
+        },
+        {
+          "label": "L",
+          "content": "Paragraph L"
+        },
+        {
+          "label": "M",
+          "content": "Paragraph M"
+        },
+        {
+          "label": "N",
+          "content": "Paragraph N"
+        }
+      ],
+      "rows": [
+        {
+          "stem": "36. The team avoided making a nutritional claim it could not justify.",
+          "answer": "H",
+          "explanation": "H段原拟声称传统菜肴更健康，但团队缺少支持该说法的资质与资料，于是删除。"
+        },
+        {
+          "stem": "37. Observing preparation helped turn personal estimates into usable quantities.",
+          "answer": "B",
+          "explanation": "B段贡献者凭手感加面粉、用旧杯量米，志愿者实际旁观并量取，转为新手可用的用量。"
+        },
+        {
+          "stem": "38. Copies were kept at several places so that missing the launch would not prevent access.",
+          "answer": "J",
+          "explanation": "J段担心当晚工作的人领不到书，将副本分配至图书馆、商店、社区中心，允许不同时间领取。"
+        },
+        {
+          "stem": "39. Readers' everyday purposes replaced contributors' ages as the main organising principle.",
+          "answer": "E",
+          "explanation": "E段从按贡献者年龄排列，改为一人餐、可提前准备、适合分享等实际用餐需求。"
+        },
+        {
+          "stem": "40. The team chose a practical physical format over a more impressive appearance.",
+          "answer": "I",
+          "explanation": "I段放弃昂贵亮面封面，选择简易封面与能平摊在桌面的装订，强调便于做饭时使用。"
+        },
+        {
+          "stem": "41. Contributors could decide which details of their family histories remained in the booklet.",
+          "answer": "D",
+          "explanation": "D段贡献者收到草稿，可删除姓名或缩短私人故事，例子是保留祖父建议却删去家庭争执。"
+        },
+        {
+          "stem": "42. A discovered error led to both public corrections and a single channel for further feedback.",
+          "answer": "K",
+          "explanation": "K段重复加盐的错误促成带日期的网上更正、书内更正条，以及统一接收反馈的邮箱。"
+        },
+        {
+          "stem": "43. The next edition was postponed to learn how readers used the book in different seasons.",
+          "answer": "M",
+          "explanation": "M段决定等待完整一年的反馈，因为不同季节的使用会揭示发布当月看不到的需求。"
+        },
+        {
+          "stem": "44. Less experienced readers were useful because they could expose gaps skilled cooks might overlook.",
+          "answer": "F",
+          "explanation": "F段有经验者会自动补足信息，所以刻意找新手照文字操作，以定位指令缺口。"
+        },
+        {
+          "stem": "45. The team explained that replacing an ingredient could require a change in the cooking process.",
+          "answer": "G",
+          "explanation": "G段替代蔬菜出水更多，所以另加调整烹调时间的说明，而非视为完全可互换。"
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-reading-useful-feedback",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 仔细阅读一：真正有用的同伴反馈",
+      "sectionKey": "reading",
+      "subtype": "detailed-reading",
+      "difficulty": 2,
+      "directions": "阅读完全原创的虚构课堂短文，回答第46—50题，每题选择唯一最佳答案。",
+      "context": "In a writing class at the fictional Mossbridge College, students regularly exchanged drafts. Their teacher, Daniel, expected the activity to help writers see their work through another person's eyes. Yet many comments consisted of 'interesting topic' or 'check your grammar'. Writers thanked their partners politely and changed very little.\n\nDaniel first suspected that students were avoiding criticism to protect friendships. Anonymous exchanges did produce more direct comments, but they were not always more useful. One reader called a paragraph 'weak' without explaining why. Another suggested removing an example that the writer considered essential. The problem was not simply a shortage of honesty; readers lacked a clear way to describe their experience.\n\nDaniel replaced the general instruction to give feedback with three questions. Where did you understand the writer's main point? Where did you need information that was not supplied? Which example changed or strengthened your understanding? Students were told to describe what happened while reading before suggesting a solution.\n\nThe change did not make every disagreement disappear. A writer could still reject a suggestion, but now there was something specific to consider. When a reader explained that an unfamiliar term had interrupted her understanding, the writer could decide whether to define it, replace it or show its meaning through an example. The choice remained with the writer.\n\nDaniel also asked students to attach a short note to their next draft explaining one revision and its purpose. He did not require them to accept every comment. A student who kept a disputed paragraph could explain why it served the argument. This made revision a decision-making process rather than a contest to collect the largest number of corrections.\n\nBy the end of the course, feedback sheets were not necessarily longer. They were more closely tied to particular moments in the text. For Daniel, this was progress: helpful feedback gave a writer evidence about a reader's experience, while leaving the responsibility for the final choices where it belonged.",
+      "rows": [
+        {
+          "stem": "46. What is the central subject of the passage?",
+          "answer": "A",
+          "explanation": "全文围绕同伴反馈从笼统评语转向具体阅读体验，并保留作者决策权；A覆盖问题、改法与结论。",
+          "options": [
+            {
+              "label": "A",
+              "content": "How specific accounts of reading can make peer feedback useful."
+            },
+            {
+              "label": "B",
+              "content": "Why teachers should correct every error before students exchange drafts."
+            },
+            {
+              "label": "C",
+              "content": "How anonymous marking can remove all disagreement among writers."
+            },
+            {
+              "label": "D",
+              "content": "Why successful revision requires accepting a partner's suggestions."
+            }
+          ]
+        },
+        {
+          "stem": "47. What did Daniel learn from the anonymous exchanges?",
+          "answer": "C",
+          "explanation": "第2段：匿名后评论更直白，但weak等评论仍无解释，说明坦诚并不会自动转成有用反馈。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Friendship was the only obstacle to good feedback."
+            },
+            {
+              "label": "B",
+              "content": "Students preferred grammar corrections to comments on ideas."
+            },
+            {
+              "label": "C",
+              "content": "More direct criticism was not automatically more helpful."
+            },
+            {
+              "label": "D",
+              "content": "Writers understood every suggestion once names were removed."
+            }
+          ]
+        },
+        {
+          "stem": "48. Why does the author mention the unfamiliar term?",
+          "answer": "B",
+          "explanation": "第4段以读者被陌生术语打断为例，作者可定义、替换或举例说明，展示具体反馈如何产生多种修订选项。",
+          "options": [
+            {
+              "label": "A",
+              "content": "To show that technical language should always be avoided."
+            },
+            {
+              "label": "B",
+              "content": "To illustrate how a precise observation can support several revisions."
+            },
+            {
+              "label": "C",
+              "content": "To prove that readers should choose the writer's vocabulary."
+            },
+            {
+              "label": "D",
+              "content": "To explain why examples are less useful than definitions."
+            }
+          ]
+        },
+        {
+          "stem": "49. What can be inferred from the note attached to the next draft?",
+          "answer": "D",
+          "explanation": "第5段允许保留有争议段落并说明其论证作用，意味着有根据地不采纳建议，也可体现认真修订。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Students received higher marks for making more corrections."
+            },
+            {
+              "label": "B",
+              "content": "Writers had to justify only the suggestions they accepted."
+            },
+            {
+              "label": "C",
+              "content": "Disputed paragraphs were normally removed from final drafts."
+            },
+            {
+              "label": "D",
+              "content": "A reasoned decision to reject advice could be part of careful revision."
+            }
+          ]
+        },
+        {
+          "stem": "50. What is Daniel's attitude towards the final results?",
+          "answer": "A",
+          "explanation": "末段把评论更贴近具体文本视为progress，但没有宣称所有分歧消失；因此是满意于反馈更可操作。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Satisfied that comments had become more specific and usable."
+            },
+            {
+              "label": "B",
+              "content": "Disappointed because feedback sheets had not become longer."
+            },
+            {
+              "label": "C",
+              "content": "Concerned that students retained too much control over their writing."
+            },
+            {
+              "label": "D",
+              "content": "Certain that peer review could now replace all teaching."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-reading-worker-rest-room",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 仔细阅读二：临时休息室的边界",
+      "sectionKey": "reading",
+      "subtype": "detailed-reading",
+      "difficulty": 2,
+      "directions": "阅读完全原创的虚构街区短文，回答第51—55题，每题选择唯一最佳答案。",
+      "context": "An empty ground-floor room in the fictional Brook Lane shopping centre became a rest space for delivery workers. The shop association provided chairs, drinking water and sockets for charging phones. The room opened without registration because organisers wanted workers to use it during short breaks between orders. A complicated application, they reasoned, would defeat its purpose.\n\nAt first, the room attracted little attention. Then several students began using it for long study sessions, and a nearby office worker brought a kettle and food containers. Delivery workers sometimes found every socket occupied. Some shop owners demanded an electronic pass system restricted to registered couriers. Others argued that a room described as welcoming should not turn away people who also needed somewhere to sit.\n\nThe association interviewed users at different times. It found that the conflict concerned the length and type of use as much as people's occupations. A student waiting for a bus might stay for ten minutes, while a courier waiting for a delayed order might remain for an hour. An employment label alone would not distinguish these situations well.\n\nThe revised rules therefore limited continuous use of charging sockets when others were waiting, prohibited personal equipment from being stored overnight and reserved a few seats for people arriving on working rounds. The room remained open without registration. Staff were asked to explain the purpose of the shared facilities before asking anyone to move.\n\nThis arrangement required judgment, and the association admitted that occasional disputes would continue. However, the alternative pass system would have created its own difficulties, especially for temporary workers using different delivery services.\n\nThe room's story offers a modest lesson about public-minded projects. Openness needs practical boundaries if a resource is to remain available to its intended users. Yet boundaries can be drawn around behaviour and circumstances, rather than treating a person's job title as a complete explanation of their needs.",
+      "rows": [
+        {
+          "stem": "51. Why did the rest room initially require no registration?",
+          "answer": "D",
+          "explanation": "第1段末两句：希望配送员在订单间短暂休息，复杂申请会背离目的。不是因为使用者全是熟人或无法确认身份。",
+          "options": [
+            {
+              "label": "A",
+              "content": "All potential users were already known to the shop owners."
+            },
+            {
+              "label": "B",
+              "content": "The association expected only a few people to visit each week."
+            },
+            {
+              "label": "C",
+              "content": "The room was intended mainly for students waiting for buses."
+            },
+            {
+              "label": "D",
+              "content": "An application process could prevent convenient use during short breaks."
+            }
+          ]
+        },
+        {
+          "stem": "52. What did interviews reveal about the conflict?",
+          "answer": "B",
+          "explanation": "第3段：占用的时长和方式与职业同样重要；等车学生可只待十分钟，配送员等单却可能待一小时。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Students consistently stayed longer than delivery workers."
+            },
+            {
+              "label": "B",
+              "content": "Occupation alone did not adequately explain how people used the room."
+            },
+            {
+              "label": "C",
+              "content": "Most delivery workers preferred an electronic pass system."
+            },
+            {
+              "label": "D",
+              "content": "The room needed separate opening hours for every occupation."
+            }
+          ]
+        },
+        {
+          "stem": "53. What do the revised rules suggest about the association's approach?",
+          "answer": "C",
+          "explanation": "第4段限制有排队时连续充电、禁止隔夜放私人物品，并为工作途中使用者保留座位，同时不设登记，说明同时兼顾开放和资源可达性。",
+          "options": [
+            {
+              "label": "A",
+              "content": "It accepted unlimited use in order to avoid difficult decisions."
+            },
+            {
+              "label": "B",
+              "content": "It gave permanent users control over access to the facilities."
+            },
+            {
+              "label": "C",
+              "content": "It tried to preserve openness while preventing resources from being monopolised."
+            },
+            {
+              "label": "D",
+              "content": "It expected personal registration to resolve every practical problem."
+            }
+          ]
+        },
+        {
+          "stem": "54. What does 'modest' in the final paragraph most nearly mean?",
+          "answer": "A",
+          "explanation": "末段由单一项目得出有实际意义但范围有限的启示，且前段承认争议会继续；modest意为limited in scope，非意义全无。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Limited in scope rather than making a sweeping claim."
+            },
+            {
+              "label": "B",
+              "content": "Too uncertain to offer any useful guidance."
+            },
+            {
+              "label": "C",
+              "content": "Hidden deliberately from the wider public."
+            },
+            {
+              "label": "D",
+              "content": "Important mainly because it saves a large sum of money."
+            }
+          ]
+        },
+        {
+          "stem": "55. Which statement best summarises the passage?",
+          "answer": "D",
+          "explanation": "全文从开放休息室的占用冲突写到按使用行为设置规则，末段直接指出界线可以按行为和情境划定，D概括主旨。",
+          "options": [
+            {
+              "label": "A",
+              "content": "Shared rooms work best when every user has the same occupation."
+            },
+            {
+              "label": "B",
+              "content": "Registration is necessary whenever a free service becomes popular."
+            },
+            {
+              "label": "C",
+              "content": "Welcoming projects should avoid reserving resources for particular needs."
+            },
+            {
+              "label": "D",
+              "content": "Fair access may depend on rules about use rather than rigid labels for users."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-translation-station-reading",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 段落翻译：车站阅读角",
+      "sectionKey": "translation",
+      "subtype": "paragraph-translation",
+      "difficulty": 2,
+      "directions": "请将下面原创中文段落译成英语。情景为虚构，建议用时30分钟。",
+      "context": "松林镇在公交车站旁设置了一个阅读角，供候车居民免费使用。书架上的图书以短篇故事、生活知识和儿童读物为主，适合利用零散时间阅读。居民可以现场看书，也可以登记后带回家。志愿者轮流在每周末检查图书状况，并把损坏的书及时取下修补。阅读角开放后，一些原本低头看手机的人开始交换读书感受，漫长的等车时间也变得更有意思。",
+      "rows": [
+        {
+          "stem": "56. 请将所给段落译成英语。",
+          "answer": "Songlin Town has set up a reading corner beside the bus station for waiting residents to use free of charge. The shelves mainly hold short stories, books about everyday life and children's books, which are suitable for reading during brief periods of free time. Residents can read there or register to take books home. Volunteers take turns checking the condition of the books at the end of each week and promptly remove damaged ones for repair. Since the reading corner opened, some people who used to look down at their phones have started sharing their thoughts about books, and long waits for buses have become more interesting.",
+          "explanation": "仅供自评，不是唯一标准答案。核对地点、免费对象、三类读物、利用零散时间、现场或登记外借、志愿者轮流在周末检查修补、交流感受与候车体验等信息。可用fragmented time、spare moments等合理表达；注意把损坏图书暂时取下修补，不要译为永久丢弃。"
+        }
+      ]
+    },
+    {
+      "id": "ai-v4-c4-p2-writing-useful-advice",
+      "paper": 2,
+      "exam": "CET-4",
+      "title": "原创仿真 · 第二套 · 写作：如何给同学提供建议",
+      "sectionKey": "writing",
+      "subtype": "opinion-essay",
+      "difficulty": 2,
+      "directions": "For this part, you are allowed 30 minutes to write an essay for your college newsletter on how to give useful advice to a classmate. Explain your view and support it with an example. Write at least 120 words but no more than 180 words.",
+      "rows": [
+        {
+          "stem": "57. Write an essay on giving useful advice to a classmate.",
+          "answer": "Giving advice is easy; making it useful requires more care. In my view, we should understand a classmate's difficulty before suggesting what to do, and leave room for that person to make the final choice.\n\nFor example, a student who struggles to finish an assignment may not simply need to work harder. The instructions may be unclear, or a part-time job may have reduced the time available. Asking a few questions can reveal which problem actually needs attention. We can then offer a specific suggestion, such as discussing the requirements with the teacher or dividing the work into smaller tasks.\n\nIt is also helpful to explain why a suggestion might work instead of presenting it as an order. Our own successful method may not fit every situation. Useful advice should make the next step easier to see while showing respect for the other person's judgment and circumstances.",
+          "explanation": "仅供自评，不是唯一标准答案。参考文明确提出先了解问题、提供具体办法、尊重对方决定，再用作业困难的例子展开。检查论点是否清楚，例子是否支持论点而非偏题，建议是否具有可操作性；字数120—180词，语法与衔接准确。可以支持其他合理观点。"
+        }
+      ]
+    }
+  ]
+}

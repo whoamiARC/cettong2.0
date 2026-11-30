@@ -1,0 +1,62 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/.vinext/
+/out/
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+!.env.example
+.dev.vars*
+
+# vercel
+.vercel
+
+/dist/
+/.wrangler/
+/outputs/
+/output/
+/work/
+/ingestion/artifacts/
+/.upload-checkpoint.json
+/tmp/
+/generated/
+/dev*.log
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+
+# local-only files
+/deploy-log.txt
+/.wall-preview.html
+*.mp4
+
+# Optional media and licensed input documents are provisioned separately.
+/public/audio/
+/public/previews/
+/public/practice-sources/
+/public/speaking-demos/

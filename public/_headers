@@ -1,0 +1,28 @@
+# Cloudflare static-asset cache rules. Keep each path in exactly one rule.
+# Content-hashed build output never changes.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Exam scans and sample pages rarely change; replace with a new filename when they do.
+/practice-sources/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/previews/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/community/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+/audio/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# Data indexes are refreshed occasionally; serve from cache and refresh in the background.
+/exam-paper-bundles/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/practice-source-catalog/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/practice-source-catalog.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+/data/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+# These versioned snapshots are published together with the Worker.
+/practice-data/*
+  Cache-Control: no-store, max-age=0

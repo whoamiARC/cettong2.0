@@ -1,0 +1,112 @@
+/* ===== 手机端刷题：一屏看完题干和选项（≤720px） ===== */
+@media (max-width:720px){
+  /* 顶部：隐藏大标题，题型改成一行胶囊，套题下拉一行 */
+  .site-shell>main.page-view-practice{padding:70px 10px 66px}
+  .page-view-practice .practice-heading{display:none}
+  .page-view-practice .section-switch{display:flex;gap:6px;margin:0 -10px;padding:0 10px 2px;overflow-x:auto;scrollbar-width:none}
+  .page-view-practice .section-switch::-webkit-scrollbar{display:none}
+  .page-view-practice .section-switch>button{flex:0 0 auto;min-height:34px;display:flex;align-items:center;gap:0;padding:0 14px;border-radius:999px;box-shadow:none}
+  .page-view-practice .section-switch>button:hover{transform:none}
+  .page-view-practice .section-switch .section-index,.page-view-practice .section-switch small,.page-view-practice .section-switch em{display:none}
+  .page-view-practice .section-switch b{font-size:14px}
+  .page-view-practice .set-picker{margin-top:8px;padding:0;border:0;background:transparent;gap:0}
+  .page-view-practice .set-picker label{flex:1 1 auto}
+  .page-view-practice .set-picker label>span,.page-view-practice .set-picker small{display:none}
+  .page-view-practice .set-picker select{height:34px;font-size:13px;border-width:1px}
+  .page-view-practice .practice-layout{margin-top:8px}
+
+  /* 题卡 = 一屏高度（减去顶栏、题型条、套题条、底部导航） */
+  .page-view-practice .question-card{display:flex;flex-direction:column;height:calc(100dvh - 242px);min-height:460px;border-radius:14px;overflow:hidden}
+  .page-view-practice .question-head{flex:0 0 auto;min-height:0;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid #edf0ed}
+  .page-view-practice .question-head>div:first-child{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .page-view-practice .question-head>div:first-child span{font-size:11px}
+  .page-view-practice .question-head>div:first-child b{overflow:hidden;font-size:14px;white-space:nowrap;text-overflow:ellipsis}
+  .page-view-practice .question-tools{width:auto!important;flex:0 0 auto!important;margin:0!important;gap:4px}
+  .page-view-practice .question-tools a,.page-view-practice .question-tools>span{display:none}
+  .page-view-practice .question-tools button{height:30px;padding:0 9px;font-size:12px}
+
+  .page-view-practice .question-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:8px 12px 0;overflow:hidden}
+  .page-view-practice .question-progress{margin:0 0 6px}
+  .page-view-practice .question-number,.page-view-practice .question-directions,.page-view-practice .select-word-bar{display:none}
+
+  /* 工作区：有文章时上 37% 文章、下面题目，各自滚动 */
+  .page-view-practice .practice-workspace{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:stretch!important;gap:8px;overflow:hidden}
+  .page-view-practice .practice-workspace>*{width:100%!important;max-width:none!important}
+  .page-view-practice .practice-workspace:not(.has-passage){overflow-y:auto}
+  .page-view-practice .has-passage>.reading-column{flex:0 0 37%;min-height:0;display:flex}
+  .page-view-practice .answer-column{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:8px}
+  .page-view-practice .passage-panel{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border-radius:10px}
+  .page-view-practice .passage-panel:not([open]){flex:0 0 auto}
+  .page-view-practice .passage-panel>summary{flex:0 0 auto;min-height:0;display:flex;align-items:center;gap:8px;padding:3px 8px}
+  .page-view-practice .passage-panel>summary *{font-size:12px}
+  .page-view-practice .passage-panel>summary b,.page-view-practice .passage-panel>summary small{display:none}
+  .page-view-practice .passage-panel>summary>div{display:block}
+  .page-view-practice .passage-panel>summary i{padding:2px 8px}
+  .page-view-practice .passage-panel>footer{display:none}
+  .page-view-practice .passage-scroll{flex:1;min-height:0;max-height:none;overflow-y:auto;padding:6px 10px}
+  .page-view-practice .passage-scroll h2,.page-view-practice .passage-scroll h3{font-size:16px!important;line-height:1.4!important;margin:0 0 6px!important}
+  .page-view-practice .passage-scroll p,.page-view-practice .passage-scroll li,.page-view-practice .passage-scroll .passage-paragraph span{font-size:15px!important;line-height:1.6!important}
+  .page-view-practice .passage-scroll p{margin:0 0 8px}
+  .page-view-practice .passage-scroll .passage-paragraph{gap:8px;margin:0 0 8px}
+  .page-view-practice .passage-scroll .passage-paragraph>b{width:22px;height:22px;flex:0 0 22px;font-size:12px!important}
+
+  /* 听力：播放按钮和“听力原文”并排一行 */
+  .page-view-practice .practice-workspace:not(.has-passage)>.reading-column{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+  .page-view-practice .listening-player{flex:0 0 auto;min-width:0;min-height:0!important;display:flex;align-items:center;padding:0!important;background:transparent!important;box-shadow:none}
+  .page-view-practice .ai-listening-copy,.page-view-practice .listening-player-actions a{display:none!important}
+  .page-view-practice .listening-player-actions{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;width:auto}
+  .page-view-practice .listening-player-actions button{height:40px!important;min-height:0;padding:0 14px!important;font-size:14px}
+  .page-view-practice .transcript-panel{flex:1 1 0;min-width:0;border-radius:10px}
+  .page-view-practice .transcript-panel>summary{min-height:40px!important;height:100%;display:flex;align-items:center;justify-content:center;padding:0 10px!important}
+  .page-view-practice .transcript-panel>summary span{font-size:13px}
+  .page-view-practice .transcript-panel>summary small{display:none}
+  .page-view-practice .transcript-panel[open]{flex:1 1 100%}
+  .page-view-practice .transcript-panel>p{max-height:26vh;overflow-y:auto;margin:0;padding:6px 10px;font-size:14px}
+
+  /* 题干与选项 */
+  .page-view-practice .answer-column h2,.page-view-practice .question-body h2{margin:0 0 6px;font-size:16px!important;line-height:1.5!important}
+  .page-view-practice .options{display:grid;grid-template-columns:1fr;gap:5px}
+  .page-view-practice .options button{min-height:38px;padding:5px 10px;gap:8px;font-size:14px;line-height:1.4;border-radius:9px}
+  .page-view-practice .options button>b:first-child{width:24px;height:24px;font-size:12px}
+  /* 6 个以上的短选项（选词、匹配）两列；9 个以上三列 */
+  .page-view-practice .options:has(>button:nth-child(6)){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .page-view-practice .options:has(>button:nth-child(6))>button{display:flex!important;align-items:center;min-height:36px}
+  .page-view-practice .options:has(>button:nth-child(6))>button>span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .page-view-practice .options:has(>button:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .page-view-practice .options:has(>button:nth-child(9))>button{justify-content:center;padding:4px 6px}
+  .page-view-practice .options:has(>button:nth-child(9))>button>b{display:none}
+
+  /* 提交按钮固定在题卡底部 */
+  .page-view-practice .question-footer{position:static;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid #edf0ed}
+  .page-view-practice .question-footer>span{display:none}
+  .page-view-practice .question-footer .primary{height:40px;font-size:15px}
+
+  /* 作答后：文章区收窄，给解析留位置；完成页等不限高 */
+  .page-view-practice .has-passage:has(.explanation)>.reading-column{flex-basis:24%}
+  .page-view-practice .question-card:has(.question-complete-view,.trial-complete,.word-state,.entry-error){height:auto;min-height:0;overflow:visible}
+  .page-view-practice .question-card:has(.question-complete-view,.trial-complete,.word-state) .question-body{overflow:visible}
+  .page-view-practice .explanation{margin-top:8px;font-size:14px;line-height:1.6}
+  /* 翻译、写作 */
+  .page-view-practice .writing-answer{flex:1;min-height:0}
+  .page-view-practice .writing-answer>div{font-size:12px}
+  .page-view-practice .writing-answer textarea{min-height:150px;font-size:15px}
+}
+
+/* ===== 修复：阅读材料在手机上不能滚动、看不全 =====
+   <details> 在很多手机浏览器里不能当 flex 容器，原文被截断。
+   改为让整个阅读框本身滚动，标题条吸顶；再加“放大原文”按钮。 */
+.passage-size-toggle{display:none}
+@media (max-width:720px){
+  .page-view-practice .has-passage>.reading-column{position:relative;display:block}
+  .page-view-practice .has-passage .passage-panel{display:block;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .page-view-practice .has-passage .passage-panel:not([open]){height:auto;overflow:visible}
+  .page-view-practice .has-passage .passage-panel>summary{position:sticky;top:0;z-index:2;background:inherit;background-color:#f6f8f1}
+  .page-view-practice .has-passage .passage-scroll{height:auto;max-height:none!important;overflow:visible}
+  .page-view-practice .passage-size-toggle{display:block;position:absolute;top:3px;right:6px;z-index:3;height:24px;padding:0 9px;border:1px solid var(--ink);border-radius:999px;background:white;color:var(--ink);font-size:11px;font-weight:850}
+  .page-view-practice .has-passage .passage-panel[open]{padding-top:0}
+  .page-view-practice .has-passage>.reading-column{flex-basis:42%}
+  /* 匹配、选词的选项短，原文多给一些空间 */
+  .page-view-practice .has-passage:has(.options>button:nth-child(6))>.reading-column{flex-basis:52%}
+  .page-view-practice .has-passage.passage-expanded>.reading-column{flex-basis:74%!important}
+  .page-view-practice .has-passage.passage-expanded:has(.explanation)>.reading-column{flex-basis:60%!important}
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `study_events` ADD `duration_seconds` integer DEFAULT 0 NOT NULL;
