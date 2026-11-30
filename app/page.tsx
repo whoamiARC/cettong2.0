@@ -1982,6 +1982,9 @@ export default function Home({ view: initialView = "home" }: { view?: ProductVie
           <button className={`account ${auth.current ? "member" : ""}`} onClick={openAccount}>
             <span>{auth.current?.user.displayName?.slice(0, 1) || "登"}</span><p><b>{auth.current?.user.displayName || "注册 / 登录"}</b><small>{auth.current ? PLATFORM_ACCOUNT.name : "保存你的学习档案"}</small></p>
           </button>
+          <a className="github-source-link" href="https://github.com/whoamiARC/cettong2.0" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看 CET通 源码（新标签页）" title="GitHub 源码">
+            <img src="/github-mark.svg" alt="" width={18} height={18} />
+          </a>
         </div>
       </header>
 

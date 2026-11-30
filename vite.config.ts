@@ -2,12 +2,7 @@ import vinext from "vinext";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
-import hostingConfig from "./.openai/hosting.json";
-import { sites } from "./build/sites-vite-plugin";
-
 const CETTONG_DATABASE_ID = process.env.CETTONG_D1_DATABASE_ID ?? "00000000-0000-0000-0000-000000000001";
-
-const { d1, r2 } = hostingConfig;
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
@@ -51,28 +46,19 @@ const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
   vars: {
-
     OPENAI_TTS_MODEL: "gpt-4o-mini-tts",
     OPENAI_TTS_VOICE: "marin",
   },
-  d1_databases: d1
-    ? [
-        {
-          binding: d1,
-          database_name: process.env.CETTONG_D1_DATABASE_NAME ?? "cettong2-db",
-          migrations_dir: path.resolve(import.meta.dirname, "drizzle"),
-          database_id: CETTONG_DATABASE_ID,
-        },
-      ]
-    : [],
-  r2_buckets: r2
-    ? [
-        {
-          binding: r2,
-          bucket_name: process.env.CETTONG_R2_BUCKET ?? "cettong2-files",
-        },
-      ]
-    : [],
+  d1_databases: [{
+    binding: "DB",
+    database_name: process.env.CETTONG_D1_DATABASE_NAME ?? "cettong2-db",
+    migrations_dir: path.resolve(import.meta.dirname, "drizzle"),
+    database_id: CETTONG_DATABASE_ID,
+  }],
+  r2_buckets: [{
+    binding: "FILES",
+    bucket_name: process.env.CETTONG_R2_BUCKET ?? "cettong2-files",
+  }],
 };
 
 export default defineConfig(async () => {
@@ -93,7 +79,6 @@ export default defineConfig(async () => {
     plugins: [
       localPracticeSources(),
       vinext(),
-      sites(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         config: localBindingConfig,

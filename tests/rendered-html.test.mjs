@@ -258,10 +258,10 @@ test("server-renders an actionable study home and keeps materials and practice o
 });
 
 test("production sources include free library, community and storage bindings", async () => {
-  const [page, schema, hosting, afdian, webhook] = await Promise.all([
+  const [page, schema, workerConfig, afdian, webhook] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
-    readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
+    readFile(new URL("../vite.config.ts", import.meta.url), "utf8"),
     readFile(new URL("../lib/afdian.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/payment/afdian/webhook/route.ts", import.meta.url), "utf8"),
   ]);
@@ -271,10 +271,8 @@ test("production sources include free library, community and storage bindings", 
   assert.match(page, /待复习错题/);
   assert.match(schema, /question_sets/);
   assert.doesNotMatch(schema, /reminder_settings/);
-  const hostingConfig = JSON.parse(hosting);
-  assert.equal(hostingConfig.d1, "DB");
-  assert.equal(hostingConfig.r2, "FILES");
-  assert.equal(hostingConfig.project_id, undefined);
+  assert.match(workerConfig, /binding: "DB"/);
+  assert.match(workerConfig, /binding: "FILES"/);
   assert.match(afdian, /queryOrder/);
   assert.doesNotMatch(afdian, /AFDIAN_WEBHOOK_PUBLIC_KEY/);
   assert.match(afdian, /query-order/);

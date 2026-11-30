@@ -458,3 +458,23 @@ body{background:radial-gradient(circle at 74% 0,rgba(216,232,199,.38),transparen
   .material-pdf-dialog header,.material-pdf-dialog footer { padding:8px; }
   .material-pdf-page { padding:4px; }
 }
+
+.top-actions .github-source-link {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:36px;
+  height:36px;
+  border:1px solid transparent;
+  border-radius:8px;
+}
+.github-source-link img { display:block; opacity:.68; }
+.top-actions .github-source-link:is(:hover,:focus-visible) { border-color:var(--line); background:white; }
+.github-source-link:is(:hover,:focus-visible) img { opacity:1; }
+.github-source-link:focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+@media(max-width:375px) {
+  .site-shell.premium-shell .topbar { padding-inline:8px; gap:4px; }
+  .site-shell.premium-shell .mobile-brand { gap:4px; }
+  .site-shell.premium-shell .mobile-brand>b { font-size:16px; }
+  .site-shell.premium-shell .exam-switch :is(button,.exam-speaking-link) { padding-inline:6px; }
+}
