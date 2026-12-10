@@ -1,12 +1,12 @@
 import { and, asc, eq, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { vocabulary, wordProgress } from "@/db/schema";
-import { jsonError, requireUser } from "@/lib/auth";
+import { jsonError, requireSession } from "@/lib/auth";
 import { historyOptions, WORD_HISTORY_PAGE_SIZE } from "@/lib/word-history";
 
 export async function GET(request: Request) {
   try {
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const options = historyOptions(new URL(request.url).searchParams);
     const db = getDb();
     // Both "known" and "again" create progress rows; legacy status "new" is also studied.

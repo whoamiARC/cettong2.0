@@ -1,12 +1,12 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { favorites, materials, questions, questionSets, vocabulary } from "@/db/schema";
-import { jsonError, requireUser } from "@/lib/auth";
+import { jsonError, requireSession } from "@/lib/auth";
 import { assertSameOrigin } from "@/lib/request-security";
 
 export async function GET(request: Request) {
   try {
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const db = getDb();
     const items = await db.select().from(favorites).where(eq(favorites.userId, user.id)).orderBy(desc(favorites.createdAt)).limit(200);
     const questionIds = items.filter((item) => item.targetType === "question").map((item) => item.targetId);
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const payload = await request.json() as { targetType?: "question" | "material" | "word"; targetId?: string; active?: boolean; title?: string; subtitle?: string; detail?: string };
     if (!payload.targetId || !["question", "material", "word"].includes(payload.targetType ?? "")) {
       return Response.json({ error: "收藏对象无效" }, { status: 400 });

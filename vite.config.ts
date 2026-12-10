@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import vinext from "vinext";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -61,7 +62,7 @@ const localBindingConfig = {
   }],
 };
 
-export default defineConfig(async () => {
+export default defineConfig(async ({ command }) => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= "false";
@@ -71,7 +72,12 @@ export default defineConfig(async () => {
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
+  const practiceRevision = command === "build"
+    ? createHash("sha256").update(JSON.stringify((await import("./lib/approved-ai-practice")).approvedAiQuestions)).digest("hex")
+    : "";
+
   return {
+    define: { "process.env.NEXT_PUBLIC_PRACTICE_REVISION": JSON.stringify(practiceRevision) },
     server: {
       host: "0.0.0.0",
       ...(isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : {}),

@@ -1,14 +1,14 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { accountCredentials, sessions, usernameCredentials } from "@/db/schema";
-import { clearSessionCookie, jsonError, requireUser } from "@/lib/auth";
+import { clearSessionCookie, jsonError, requireSession } from "@/lib/auth";
 import { hashPassword, validatePassword, verifyPassword } from "@/lib/password";
 import { assertSameOrigin, enforceRateLimit } from "@/lib/request-security";
 
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     await enforceRateLimit(request, `account-password-v1:${user.id}`, { limit: 5, windowSeconds: 900 });
     const body = await request.json() as { currentPassword?: unknown; newPassword?: unknown };
     const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";

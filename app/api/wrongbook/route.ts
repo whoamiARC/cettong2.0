@@ -1,12 +1,12 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { getDb } from "@/db";
 import { questions, questionSets, vocabulary, wordProgress, wrongbook } from "@/db/schema";
-import { jsonError, requireUser } from "@/lib/auth";
+import { jsonError, requireSession } from "@/lib/auth";
 import { findApprovedAiQuestion } from "@/lib/approved-ai-practice";
 
 export async function GET(request: Request) {
   try {
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const db = getDb();
     const rows = await db.select({
       questionId: wrongbook.questionId,

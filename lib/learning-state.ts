@@ -1,3 +1,5 @@
+import { chinaDateKey } from "./date.ts";
+
 export function gradeAnswer(mode: string | undefined, answer: string, expected: string): boolean | null {
   return mode && mode !== "choice" ? null : answer.trim().toUpperCase() === expected.trim().toUpperCase();
 }
@@ -22,5 +24,5 @@ export function wordExam(id: string): "CET-4" | "CET-6" | null {
 export function studyRange(today: string) {
   const end = new Date(`${today}T00:00:00+08:00`).getTime() + 86_400_000;
   const start = new Date(end - 365 * 86_400_000);
-  return { start, end: new Date(end), startKey: start.toLocaleDateString("en-CA", { timeZone:"Asia/Shanghai" }) };
+  return { start, end: new Date(end), startKey: chinaDateKey(start) };
 }

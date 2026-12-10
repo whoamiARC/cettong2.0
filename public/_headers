@@ -23,6 +23,10 @@
 /data/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
-# These versioned snapshots are published together with the Worker.
-/practice-data/*
+# The active revision is revalidated, while a content-addressed snapshot never changes.
+/practice-data/revision.json
   Cache-Control: no-store, max-age=0
+/practice-data/bank.json
+  Cache-Control: no-store, max-age=0
+/practice-data/snapshots/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { dailyPlans, userStudySettings } from "@/db/schema";
-import { jsonError, requireUser } from "@/lib/auth";
+import { jsonError, requireSession } from "@/lib/auth";
 import { chinaDateKey } from "@/lib/date";
 import { assertSameOrigin } from "@/lib/request-security";
 
@@ -9,7 +9,7 @@ const defaultDistribution = { listening: 5, cloze: 5, matching: 5, reading: 10, 
 
 export async function GET(request: Request) {
   try {
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const [settings] = await getDb().select().from(userStudySettings).where(eq(userStudySettings.userId, user.id)).limit(1);
     return Response.json({ settings: settings ? { ...settings, distribution: JSON.parse(settings.distributionJson) } : { exam: "CET-4", questionTarget: 30, wordTarget: 20, distribution: defaultDistribution } });
   } catch (error) {
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const payload = await request.json() as { exam?: "CET-4" | "CET-6"; questionTarget?: number; wordTarget?: number; distribution?: Record<string, number> };
     const questionTarget = Math.max(5, Math.min(200, Number(payload.questionTarget) || 30));
     const wordTarget = Math.max(5, Math.min(200, Number(payload.wordTarget) || 20));

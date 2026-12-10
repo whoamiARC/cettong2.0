@@ -115,21 +115,86 @@ test("mobile bar has six readable items and shared safe-area offsets", async () 
   assert.match(css, /font-size:\.875rem/);
 });
 
-test("community invitations render on home and My without login and stay outside practice", async () => {
-  for (const path of ["/", "/me"]) {
-    const html = await (await render(path)).text();
-    const community = html.match(/<section class="study-community"[\s\S]*?<\/section>/)?.[0];
-    assert.ok(community, path);
-    assert.match(community, /群号 <b>730715477<\/b>/);
-    assert.match(community, /复制群号，去 QQ 加入/);
-    assert.match(community, /自愿打赏 · 不影响免费使用/);
-    assert.match(community, /href="https:\/\/www\.ifdian\.net\/a\/iam_ARC" target="_blank" rel="noopener noreferrer"/);
-    if (path === "/me") assert.ok(html.indexOf('class="my-learning-links"') < html.indexOf('class="study-community"'));
-    else assert.ok(html.indexOf('class="community-shortcuts"') < html.indexOf('class="study-focus-grid"'));
-  }
+test("the exam pack replaces appreciation only on its Shanghai campaign day", async (t) => {
+  const clock = t.mock.method(Date, "now", () => Date.parse("2026-12-10T00:00:00+08:00"));
+  const html = await (await render("/")).text();
+  assert.match(html, /紧急考前速通包/);
+  assert.match(html, /含四六级考前预测卷/);
+  assert.match(html, /href="https:\/\/ifdian\.net\/item\/9de43d2ac7d811f19d5f52540025c377"/);
+  assert.doesNotMatch(html, /cettong-appreciation-code\.png/);
+  clock.mock.mockImplementation(() => Date.parse("2026-12-13T00:00:00+08:00"));
+  const expired = await (await render("/")).text();
+  assert.match(expired, /id="exam-pack"/);
+  assert.doesNotMatch(expired, /限时两天！|先到先得/);
+});
+
+test("homepage displays the appreciation code and shared navigation opens the same code", async (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2026-12-09T23:59:59+08:00"));
+  const home = await (await render("/")).text();
+  assert.doesNotMatch(home, /class="study-community"|wechat-study-group-invite|ifdian\.net\/a\/iam_ARC|加入四六级交流群|致谢墙|class="supporter-wall"/);
+  const card = home.match(/<section id="wechat-appreciation"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(card);
+  assert.match(card, /愿你考的都会，<\/span><span>蒙的都对！/);
+  assert.match(card, /如果你觉得这个网站帮助到了你，欢迎打赏主播，服务器和域名都是我自费的，感谢你让CET通能够长久地维护下去，帮助到更多人。/);
+  assert.match(card, /<strong>微信赞赏码<\/strong>/);
+  assert.match(card, /src="\/community\/cettong-appreciation-code\.png"/);
+  assert.ok(home.indexOf('class="community-shortcuts"') < home.indexOf('class="study-focus-grid"'));
+
+  const me = await (await render("/me")).text();
+  const community = me.match(/<section class="study-community"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(community);
+  assert.match(community, /群号 <b>730715477<\/b>/);
+  assert.match(community, /复制群号/);
+  assert.ok(me.indexOf('class="my-learning-links"') < me.indexOf('class="study-community"'));
+
   const practice = await (await render("/practice")).text();
   assert.doesNotMatch(practice, /class="study-community"|class="community-shortcuts"/);
-  assert.match(practice, /class="rail-community"/);
+  for (const html of [home, practice]) {
+    const sidebar = html.match(/<div class="rail-community"[\s\S]*?<\/div>/)?.[0];
+    assert.ok(sidebar);
+    assert.match(sidebar, /<button\b[^>]*aria-controls="wechat-appreciation-dialog"[^>]*>[\s\S]*?<b>赞赏 CET通<\/b>/);
+    assert.doesNotMatch(sidebar, /730715477|加入四六级交流群|打赏作者/);
+    const dialogs = [...html.matchAll(/<dialog id="wechat-appreciation-dialog"[\s\S]*?<\/dialog>/g)];
+    assert.equal(dialogs.length, 1);
+    assert.match(dialogs[0][0], /src="\/community\/cettong-appreciation-code\.png"/);
+  }
+});
+
+test("study pages preload only the data they use before hydration", async () => {
+  const home = await (await render("/")).text();
+  assert.match(home, /<link rel="preload" href="\/api\/community\/stats" as="fetch"/);
+  assert.doesNotMatch(home, /<link rel="preload" href="\/practice-data\//);
+
+  const practice = await (await render("/practice?exam=CET-6&section=reading")).text();
+  const revision = practice.match(/<link rel="preload" href="\/practice-data\/snapshots\/([a-f0-9]{64})\.json" as="fetch"/)?.[1];
+  assert.ok(revision);
+  const bank = JSON.parse(await readFile(new URL(`../dist/client/practice-data/snapshots/${revision}.json`, import.meta.url), "utf8"));
+  assert.equal(bank.revision, revision);
+  assert.ok(bank.questions.length > 0);
+
+  const materials = await (await render("/materials")).text();
+  assert.match(materials, /<link rel="preload" href="\/exam-paper-bundles\/cet-4-summary\.json" as="fetch"/);
+  const full = JSON.parse(await readFile(new URL("../dist/client/exam-paper-bundles/cet-4.json", import.meta.url), "utf8"));
+  const first = full.bundles[0];
+  const detail = JSON.parse(await readFile(new URL(`../dist/client/exam-paper-bundles/details/${first.id}.json`, import.meta.url), "utf8"));
+  assert.deepEqual(detail, first);
+});
+
+test("retired support pages and third-party payment routes respond with 404", async () => {
+  for (const [path, method] of [
+    ["/admin/supporters", "GET"],
+    ["/api/supporters", "GET"],
+    ["/api/admin/supporters", "GET"],
+    ["/api/admin/homepage-stats", "GET"],
+    ["/api/auth/afdian/start", "GET"],
+    ["/api/auth/afdian/callback", "GET"],
+    ["/api/payment/afdian/url", "POST"],
+    ["/api/payment/afdian/sync", "POST"],
+    ["/api/payment/afdian/webhook", "POST"],
+  ]) {
+    const response = await render(path, {}, { method });
+    assert.equal(response.status, 404, `${method} ${path}`);
+  }
 });
 
 test("original forest palette retains complete labels and accessible content priorities", async () => {
@@ -258,12 +323,10 @@ test("server-renders an actionable study home and keeps materials and practice o
 });
 
 test("production sources include free library, community and storage bindings", async () => {
-  const [page, schema, workerConfig, afdian, webhook] = await Promise.all([
+  const [page, schema, workerConfig] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../vite.config.ts", import.meta.url), "utf8"),
-    readFile(new URL("../lib/afdian.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/api/payment/afdian/webhook/route.ts", import.meta.url), "utf8"),
   ]);
   assert.match(page, /原创题 · 依照考试题型编写，非官方真题/);
   assert.doesNotMatch(page, /原创题库已扩充至|<em>\{questionBank\.filter/);
@@ -273,17 +336,11 @@ test("production sources include free library, community and storage bindings", 
   assert.doesNotMatch(schema, /reminder_settings/);
   assert.match(workerConfig, /binding: "DB"/);
   assert.match(workerConfig, /binding: "FILES"/);
-  assert.match(afdian, /queryOrder/);
-  assert.doesNotMatch(afdian, /AFDIAN_WEBHOOK_PUBLIC_KEY/);
-  assert.match(afdian, /query-order/);
   assert.match(page, /全部真题资料免费开放/);
   assert.match(page, /community\/cettong-wechat\.jpg/);
   assert.match(page, /QQ群 730715477/);
-  assert.match(page, /https:\/\/www\.ifdian\.net\/a\/iam_ARC/);
+  assert.match(page, /examPackUrl/);
   assert.doesNotMatch(page, /立即开通 VIP|获取完整版需开通 VIP|开通会员下载/);
-  assert.match(webhook, /AFDIAN_DOCUMENTATION_TEST_ORDER/);
-  assert.match(webhook, /order\.plan_id !== requiredSecret\("AFDIAN_PLAN_ID"\)/);
-  assert.match(webhook, /queryOrder\(order\.out_trade_no\)/);
 });
 
 test("first-use and material discovery paths have working controls", async () => {
@@ -295,7 +352,7 @@ test("first-use and material discovery paths have working controls", async () =>
   assert.match(page, /trialActive && trialDone >= 3/);
   assert.match(page, /openRegistrationAuth/);
   assert.match(page, /搜索：2023\.06/);
-  assert.match(page, /aria-label="选择考试级别"/);
+  assert.match(page, /aria-label="考试级别与口语练习"/);
   assert.match(page, /<strong>四级<\/strong><small>CET-4<\/small>/);
   assert.match(page, /注册免费账号后即可下载/);
   assert.match(page, /studyStorageKey\(storageScope, "activity"\)/);
@@ -385,9 +442,9 @@ test("vocabulary sessions finish cleanly and use the complete authorized bank", 
   assert.match(vocabularyRoute, /nextCursor/);
   assert.match(vocabularyRoute, /wrongCount: known \? 0 : 1/);
   assert.match(favoritesRoute, /"question", "material", "word"/);
-  assert.match(favoritesRoute, /requireUser/);
+  assert.match(favoritesRoute, /requireSession/);
   assert.match(wrongbookRoute, /wordProgress\.wrongCount/);
-  assert.match(wrongbookRoute, /requireUser/);
+  assert.match(wrongbookRoute, /requireSession/);
   assert.match(schema, /word_session_finished/);
   assert.match(schema, /word_known/);
   assert.match(schema, /wrongCount: integer\("wrong_count"\)/);
@@ -410,7 +467,8 @@ test("mobile paths keep practice lightweight and defer large word batches", asyn
   assert.doesNotMatch(page, /fetch\("\/practice-source-catalog\.json"/);
   assert.doesNotMatch(page, /practice-source-catalog\/\$\{targetExam\.toLowerCase\(\)\}-\$\{targetSection\}\.json/);
   assert.doesNotMatch(page, /sourceDocumentOpen|practiceSourcePreview/);
-  assert.match(page, /import\("@\/lib\/approved-ai-practice"\)/);
+  assert.match(page, /if \(!questionBankRequired\) return/);
+  assert.match(page, /\/practice-data\/snapshots\//);
   assert.match(page, /-summary\.json/);
   assert.match(page, /nudgeHorizontal/);
   assert.match(page, /左右滑动查看全年 365 天/);
@@ -629,10 +687,10 @@ test("daily practice only uses AI-original questions and never opens past-paper 
   assert.match(expandedPractice, /ai-original-2026-08-v2/);
   assert.match(volume3Practice, /ai-original-2026-08-v3/);
   assert.match(practicePage, /view="practice"/);
-  assert.match(page, /export default function Home\(\{ view = "home" \}/);
+  assert.match(page, /export default function Home\(\{ view: initialView = "home" \}/);
   assert.match(page, /href="\/materials"[\s\S]*真题资料[\s\S]*href="\/practice"[\s\S]*每日刷题/);
   assert.match(apiRoute, /like\(questionSets\.id, "ai-%"\)/);
-  assert.match(apiRoute, /notInArray\(questions\.id, answeredIds\)/);
+  assert.match(apiRoute, /notInArray\(questions\.id, previousAnswers\)/);
   assert.doesNotMatch(apiRoute, /totalSeeded:/);
   assert.match(baseMigration, /'ai-c4-listening-reuse-cups',NULL,NULL,'AI 原创/);
   assert.match(expansionMigration, /'ai-v2-c4-listening-library-lockers',NULL,NULL,'AI 原创/);
@@ -670,7 +728,7 @@ test("high-quality listening uses server TTS and English number pronunciation", 
   assert.match(speechRoute, /AI-generated|lifelike CET English listening recording|Do not read the speaker labels/);
   assert.equal(speechSettings.SPEECH_CF_MODEL, "@cf/deepgram/aura-2-en");
   assert.match(speechRoute, /SPEECH_CF_MODEL as CLOUDFLARE_VOICE_MODEL/);
-  assert.match(speechRoute, /@cf\/myshell-ai\/melotts/);
+  assert.match(speechRoute, /ai\.run\(CLOUDFLARE_VOICE_MODEL/);
   assert.match(speechRoute, /audioGenerationInFlight/);
   assert.match(runtime, /AI\?:/);
   assert.doesNotMatch(practiceRoute, /\/audio\/cet[46]-/);
@@ -785,7 +843,7 @@ test("public launch surfaces include trusted metadata, consent, support and abus
   assert.match(layout, /metadataBase: new URL\(SITE_URL\)/);
   assert.match(site, /https:\/\/www\.cettong\.com/);
   assert.doesNotMatch(layout, /x-forwarded-host/);
-  assert.match(page, /完全自愿 · 不影响资料权限/);
+  assert.match(refund, /赞赏金额随心，学习功能和资料继续免费开放/);
   assert.match(page, /用户协议/);
   assert.match(page, /隐私政策/);
   assert.match(page, /支持与说明/);
@@ -803,7 +861,7 @@ test("public launch surfaces include trusted metadata, consent, support and abus
   assert.match(migration, /CREATE TABLE `request_rate_limits`/);
   assert.match(terms, /不代表全国大学英语四、六级考试/);
   assert.match(privacy, /不保存明文/);
-  assert.match(refund, /支持不是购买会员/);
+  assert.match(refund, /误付或重复支付/);
   assert.match(robots, /Disallow: \/api\//);
   assert.match(sitemap, /https:\/\/www\.cettong\.com\/practice/);
   assert.match(nextConfig, /X-Content-Type-Options/);
@@ -817,15 +875,16 @@ test("homepage shows a real privacy-preserving active learner count", async () =
     readFile(new URL("../drizzle/0015_active_learners.sql", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
-  assert.match(page, /当前活跃 <b>\{activeLearners \?\? "—"\}<\/b> 人/);
-  assert.match(page, /refreshPresence = \(method: "GET" \| "POST" = "POST"\)/);
-  assert.match(page, /activeLearners=\{activeLearners\} activeWindowMinutes=\{activeWindowMinutes\}/);
-  assert.match(page, /view === "home"\) countTimer = window\.setInterval\(\(\) => refreshPresence\("GET"\), 60 \* 1000\)/);
-  assert.match(page, /Number\.isInteger\(data\.activeLearners\)/);
-  assert.match(page, /setActiveLearners\(null\)/);
-  assert.doesNotMatch(page, /最近 5 分钟活跃/);
-  assert.match(page, /10 \* 60 \* 1000/);
-  assert.match(route, /ACTIVE_WINDOW_MS = 15 \* 60 \* 1000/);
+  const home = await readFile(new URL("../app/study-home.tsx", import.meta.url), "utf8");
+  const counts = await readFile(new URL("../app/api/community/stats/route.ts", import.meta.url), "utf8");
+  assert.match(home, /当前活跃 <b>\{activeLearners \?\? "—"\}<\/b> 人/);
+  assert.match(page, /activeLearners=\{learnerCounts\.activeLearners\}/);
+  assert.match(page, /window\.setInterval\(refreshCounts, 60_000\)/);
+  assert.match(page, /Number\.isSafeInteger\(activeLearners\)/);
+  assert.match(counts, /activeLearners: stale \? null : snapshot\.activeLearners/);
+  assert.match(counts, /COUNT\(\*\) FROM active_learners WHERE last_seen_at >= \?/);
+  assert.match(page, /10 \* 60_000/);
+  assert.match(route, /ACTIVE_WINDOW_MINUTES \* 60_000/);
   assert.match(route, /HttpOnly/);
   assert.doesNotMatch(route, /cf-connecting-ip|email|displayName/);
   assert.match(schema, /active_learners/);

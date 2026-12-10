@@ -1,5 +1,5 @@
+import { chinaDateKey } from "@/lib/date";
 import { CommunityShortcuts } from "./community-actions";
-import SupporterWall from "./supporter-wall";
 import RegisteredLearners from "./registered-learners";
 import MessageWall from "./message-wall";
 
@@ -16,10 +16,13 @@ type StudyHomeProps = {
   dueQuestions: number;
   dueWords: number;
   activeLearners?: number | null;
+  lastCountAt?: number;
+  registeredLearners?: number | null;
   activeWindowMinutes?: number;
   onPlan: () => void;
   onRegister: () => void;
-  onCopyGroup: () => Promise<boolean>;
+  onOpenAppreciation: () => void;
+  packUrl?: string;
 };
 
 export default function StudyHome(props: StudyHomeProps) {
@@ -39,7 +42,7 @@ export default function StudyHome(props: StudyHomeProps) {
   const days = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(`${date}T12:00:00+08:00`);
     day.setUTCDate(day.getUTCDate() - 6 + index);
-    const key = day.toLocaleDateString("en-CA", { timeZone: "Asia/Shanghai" });
+    const key = chinaDateKey(day);
     return { key, label: day.toLocaleDateString("zh-CN", { weekday: "short", timeZone: "Asia/Shanghai" }), count: ready ? activity[key] ?? 0 : 0 };
   });
   const practiceHref = `/practice?exam=${exam}${started ? "" : "&session=trial&section=reading"}`;
@@ -47,11 +50,11 @@ export default function StudyHome(props: StudyHomeProps) {
   return <div className="study-home">
     <header className="study-greeting">
       <div><p className="study-kicker">CET / LEARNING SPACE</p><h1>{name ? `${name}，欢迎回来。` : "今天，进入学习状态。"}</h1><div className="study-presence" role="status" title="按浏览器访客去重，包含未登录访客；不代表同时在线人数。"><i aria-hidden="true" /><span>当前活跃 <b>{activeLearners ?? "—"}</b> 人</span><small>最近 {activeWindowMinutes} 分钟活跃访客{activeLearners === null ? " · 等待统计" : ""}</small></div></div>
-      <span className="study-date"><i aria-hidden="true" />{date.replaceAll("-", " / ")}</span>
+      <span className="study-date"><i aria-hidden="true" />{date.replace(/-/g, " / ")}</span>
     </header>
 
-    <CommunityShortcuts onCopyGroup={props.onCopyGroup}>
-      <RegisteredLearners />
+    <CommunityShortcuts key={props.packUrl ?? "appreciation"} packUrl={props.packUrl} onOpenAppreciation={props.onOpenAppreciation}>
+      <RegisteredLearners total={props.registeredLearners ?? null} lastCountAt={props.lastCountAt} />
     </CommunityShortcuts>
 
     <div className="study-focus-grid">
@@ -71,8 +74,6 @@ export default function StudyHome(props: StudyHomeProps) {
         <div className="study-plan-footer"><p className="study-plan-note">{ready && questions >= targets.questions && words >= targets.words ? "今天的目标已完成。做得不错，明天继续。" : "不必一次做完，适合自己的节奏就好。"}</p><button className="study-text-button" onClick={onPlan} aria-label="调整今日计划">调整计划 ↗</button></div>
       </section>
     </div>
-
-    <SupporterWall />
 
     <section className="study-guide-section" aria-labelledby="study-guide-title">
       <header><div><span>FREE STUDY GUIDES / 免费学习讲解</span><h2 id="study-guide-title">知道答案，也要知道为什么。</h2><p>读完整的原创例题、定位证据和排除过程，再把方法带回自己的练习。</p></div><a href="/learn">全部学习指南 →</a></header>

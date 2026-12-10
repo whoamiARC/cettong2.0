@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { studyStorage as localStorage } from "@/lib/study-storage";
 import { historyOptions, localHistoryPage, readLocalWordHistory, type StudiedWord } from "@/lib/word-history";
 
 type HistoryPage = { words: StudiedWord[]; total: number; page: number; pageSize: number };

@@ -100,7 +100,6 @@ export type SpeakingFeedback = {
 };
 
 export const SPEAKING_PRACTICE_LINE_MAX = 160;
-export const SPEAKING_PACK = { credits: 10, priceFen: 1000 } as const;
 export const speakingSentences = (passage: string) => passage.split(/(?<=[.!?])\s+/);
 
 export const SPEAKING_RECORDING_MAX_BYTES = 2 * 1024 * 1024;

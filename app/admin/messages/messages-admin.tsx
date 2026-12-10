@@ -91,7 +91,6 @@ export default function MessagesAdmin() {
   }
 
   return <main className="supporters-admin messages-admin">
-    <nav className="admin-page-links" aria-label="管理后台"><a href="/admin/supporters">打赏管理</a><span aria-current="page">留言墙管理</span></nav>
     <h1>留言墙管理</h1>
     <p className="supporters-admin-hint">同一条留言收到 3 人举报会暂时下墙。你可以隐藏留言、恢复展示，或保留留言并标记举报已处理。</p>
     {items === null ? <form className="supporters-admin-login" onSubmit={(event) => {

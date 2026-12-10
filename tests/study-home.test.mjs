@@ -13,46 +13,60 @@ const compiled = ts.transpileModule(source, {
 const componentExports = {};
 const communitySource = await readFile(new URL("../app/community-actions.tsx", import.meta.url), "utf8");
 const communityExports = {};
-runInNewContext(ts.transpileModule(communitySource, { compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: communityExports, React });
-runInNewContext(compiled, { exports: componentExports, React, require: (name) => { assert.equal(name, "./community-actions"); return communityExports; } });
+runInNewContext(ts.transpileModule(communitySource, { compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+  exports: communityExports,
+  React,
+  require: (name) => {
+    if (name === "./exam-pack-card") return { ExamPackCard: () => null };
+    assert.equal(name, "./use-homepage-stats");
+    return { useSupportExposure: () => null };
+  },
+});
+const dependencies = {
+  "@/lib/date": await import("../lib/date.ts"),
+  "./community-actions": communityExports,
+  "./registered-learners": { default: () => React.createElement("p", { className: "registered-learners" }, "已有同学加入 CET通") },
+  "./message-wall": { default: () => null },
+};
+runInNewContext(compiled, { exports: componentExports, React, require: (name) => {
+  assert.ok(Object.hasOwn(dependencies, name), name);
+  return dependencies[name];
+} });
 const fixture = {
   exam: "CET-6", ready: true, date: "2026-09-07", questions: 0, words: 0,
   targets: { questions: 30, words: 20 }, activity: {}, dueQuestions: 0, dueWords: 0,
-  onPlan() {}, onRegister() {}, onCopyGroup() {},
+  onPlan() {}, onRegister() {}, onOpenAppreciation() {},
 };
 const renderHome = (props = {}) => renderToStaticMarkup(React.createElement(componentExports.default, { ...fixture, ...props }));
 
-test("homepage community shortcuts precede practice and detailed invitations remain voluntary", () => {
+test("homepage appreciation card and learner count appear before practice", () => {
   for (const name of [undefined, "测试同学"]) {
     const html = renderHome({ name, ready: true });
     assert.ok(html.indexOf('class="community-shortcuts"') < html.indexOf('class="study-focus-grid"'));
-    assert.ok(html.indexOf('class="study-community"') > html.indexOf('class="study-focus-grid"'));
-    assert.match(html, /730715477 · 点击复制群号/);
-    assert.match(html, /自愿打赏 · 不影响免费使用/);
-    assert.match(html, /前往爱发电，金额由你选择/);
-    assert.match(html, /href="https:\/\/www\.ifdian\.net\/a\/iam_ARC" target="_blank" rel="noopener noreferrer"/);
-    assert.doesNotMatch(html, /限时打赏|打赏后解锁|付费进群/);
+    assert.ok(html.indexOf('id="wechat-appreciation"') < html.indexOf('class="registered-learners"'));
+    assert.match(html, /<strong>微信赞赏码<\/strong>/);
+    assert.match(html, /随心赞赏 · 核心学习功能免费/);
+    assert.doesNotMatch(html, /限时打赏|打赏后解锁|付费进群|爱发电|致谢墙/);
     assert.match(html, /开始 3 题试练/);
   }
 });
 
-test("both group invitations invoke the copy action once and support is a direct link", () => {
-  let copied = 0;
-  for (const Component of [communityExports.CommunityShortcuts, communityExports.default]) {
-    const tree = Component({ onCopyGroup: () => { copied += 1; } });
-    const elements = [];
-    function walk(element) {
-      if (!React.isValidElement(element)) return;
-      elements.push(element); React.Children.forEach(element.props.children, walk);
-    }
-    walk(tree);
-    const buttons = elements.filter((element) => element.type === "button");
-    assert.equal(buttons.length, 1); buttons[0].props.onClick();
-    const link = elements.find((element) => element.type === "a");
-    assert.equal(link.props.href, "https://www.ifdian.net/a/iam_ARC");
-    assert.equal(link.props.onClick, undefined);
+test("both appreciation buttons open the same dialog", () => {
+  let opened = 0;
+  const tree = communityExports.CommunityShortcuts({ onOpenAppreciation: () => { opened += 1; } });
+  const buttons = [];
+  function walk(element) {
+    if (!React.isValidElement(element)) return;
+    if (element.type === "button") buttons.push(element);
+    React.Children.forEach(element.props.children, walk);
   }
-  assert.equal(copied, 2);
+  walk(tree);
+  assert.equal(buttons.length, 2);
+  for (const button of buttons) {
+    assert.equal(button.props["aria-controls"], "wechat-appreciation-dialog");
+    button.props.onClick();
+  }
+  assert.equal(opened, 2);
 });
 
 test("copy group provides accurate success and manual fallback instructions", async () => {
@@ -77,15 +91,13 @@ test("copy group provides accurate success and manual fallback instructions", as
   }
 });
 
-test("community controls have narrow-screen layouts without fixed overlays", async () => {
+test("mobile appreciation card keeps its code button visible", async () => {
   const css = await readFile(new URL("../app/premium.css", import.meta.url), "utf8");
-  const communityCss = css.split("/* Community:")[1]?.split("/* Home:")[0];
+  const communityCss = css.split("/* Homepage appreciation")[1]?.split(".study-community {")[0];
   assert.ok(communityCss);
-  assert.match(communityCss, /@media\(max-width:1120px\)/);
-  assert.match(communityCss, /@media\(max-width:380px\)/);
-  assert.match(communityCss, /min-height:48px/);
+  assert.match(communityCss, /@media\(max-width:720px\)/);
+  assert.match(communityCss, /\.home-appreciation-code \{ width:clamp\(/);
   assert.match(communityCss, /:focus-visible/);
-  assert.doesNotMatch(communityCss, /position:fixed|position:sticky|overflow:hidden/);
 });
 
 test("numbered subject entrances keep the exam and preserve the three-question trial", () => {

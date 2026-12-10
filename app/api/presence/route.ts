@@ -3,10 +3,10 @@ import { count, gte } from "drizzle-orm";
 import { getDb } from "@/db";
 import { activeLearners } from "@/db/schema";
 import { getCookie, jsonError } from "@/lib/auth";
-import { PRESENCE_COOKIE, isPresenceVisitorId } from "@/lib/presence-cookie";
+import { ACTIVE_WINDOW_MINUTES, PRESENCE_COOKIE, isPresenceVisitorId } from "@/lib/presence-cookie";
 import { assertSameOrigin } from "@/lib/request-security";
 
-const ACTIVE_WINDOW_MS = 15 * 60 * 1000;
+const ACTIVE_WINDOW_MS = ACTIVE_WINDOW_MINUTES * 60_000;
 const COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 function presenceCookie(visitorId: string, request: Request) {
@@ -24,7 +24,7 @@ async function currentCount(now: number) {
 
 export async function GET() {
   try {
-    return Response.json({ activeLearners: await currentCount(Date.now()), windowMinutes: 15 }, {
+    return Response.json({ activeLearners: await currentCount(Date.now()), windowMinutes: ACTIVE_WINDOW_MINUTES }, {
       headers: { "cache-control": "no-store" },
     });
   } catch (error) {
@@ -46,7 +46,8 @@ export async function POST(request: Request) {
 
     const headers = new Headers({ "cache-control": "no-store" });
     if (visitorId !== existingVisitorId) headers.set("set-cookie", presenceCookie(visitorId, request));
-    return Response.json({ activeLearners: await currentCount(now), windowMinutes: 15 }, { headers });
+    if (new URL(request.url).searchParams.get("heartbeat") === "1") return new Response(null, { status: 204, headers });
+    return Response.json({ activeLearners: await currentCount(now), windowMinutes: ACTIVE_WINDOW_MINUTES }, { headers });
   } catch (error) {
     return jsonError(error);
   }

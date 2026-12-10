@@ -96,7 +96,7 @@ test("real download handlers enforce login and separate playback seek limits fro
   let authorized = false;
   const rates = [], previews = [], store = bucketFixture();
   const row = { id: "audio", title: "test", format: "音频", r2Key: "materials/test.mp3", sourcePath: "四级/test.pdf" };
-  const module = await loadModule("../app/api/materials/[id]/download/route.ts", {
+  const subject = await loadModule("../app/api/materials/[id]/download/route.ts", {
     "@/lib/auth": { requireMaterialSession: async () => { if (!authorized) throw new Response(null, { status: 401 }); return { userId: "tester", material: row }; }, jsonError: (error) => error },
     "@/lib/request-security": { enforceRateLimit: async (...args) => rates.push(args) },
     "@/lib/runtime": { runtimeEnv: () => ({ FILES: store.bucket }) },
@@ -107,30 +107,30 @@ test("real download handlers enforce login and separate playback seek limits fro
     } },
   });
   const context = { params: Promise.resolve({ id: "audio" }) };
-  assert.equal((await module.GET(request(), context)).status, 401); assert.equal(store.calls.length, 0);
+  assert.equal((await subject.GET(request(), context)).status, 401); assert.equal(store.calls.length, 0);
   const previewRequest = new Request(`${request().url}?preview=first-page`);
-  assert.equal((await module.GET(previewRequest, context)).status, 401);
+  assert.equal((await subject.GET(previewRequest, context)).status, 401);
   assert.equal(previews.length, 0);
   authorized = true;
-  const audio = await module.GET(request({ Range: "bytes=0-1" }), context);
+  const audio = await subject.GET(request({ Range: "bytes=0-1" }), context);
   assert.equal(audio.status, 206); assert.equal(await audio.text(), "01"); assert.equal(rates.at(-1)[1], "material-audio:tester"); assert.equal(rates.at(-1)[2].limit, 600);
-  const head = await module.HEAD(request({}, "HEAD"), context); assert.equal(head.status, 200); assert.equal(await head.text(), "");
+  const head = await subject.HEAD(request({}, "HEAD"), context); assert.equal(head.status, 200); assert.equal(await head.text(), "");
   row.format = "PDF";
   row.r2Key = "materials/test.pdf";
   const callsBeforePdf = store.calls.length;
-  const pdf = await module.GET(request(), context); assert.equal(pdf.status, 200); assert.equal(rates.at(-1)[1], "material-download:tester"); assert.equal(rates.at(-1)[2].limit, 60);
+  const pdf = await subject.GET(request(), context); assert.equal(pdf.status, 200); assert.equal(rates.at(-1)[1], "material-download:tester"); assert.equal(rates.at(-1)[2].limit, 60);
   assert.match(pdf.headers.get("server-timing"), /session;dur=\d+, limit;dur=\d+, storage;dur=\d+/);
   assert.match(pdf.headers.get("content-disposition"), /^inline;/);
   assert.equal(await pdf.text(), "0123456789");
   assert.deepEqual(store.calls.slice(callsBeforePdf).map(([method]) => method), ["get"]);
-  const part = await module.GET(request({ Range: "bytes=-3" }), context);
+  const part = await subject.GET(request({ Range: "bytes=-3" }), context);
   assert.equal(part.status, 206);
   assert.equal(part.headers.get("content-range"), "bytes 7-9/10");
   assert.equal(await part.text(), "789");
-  const attachment = await module.GET(new Request(`${request().url}?download=1`), context);
+  const attachment = await subject.GET(new Request(`${request().url}?download=1`), context);
   assert.match(attachment.headers.get("content-disposition"), /^attachment;/);
   assert.equal(await attachment.text(), "0123456789");
-  const preview = await module.GET(previewRequest, context);
+  const preview = await subject.GET(previewRequest, context);
   assert.equal(await preview.text(), "first-page");
   assert.deepEqual(previews, [[row.id, row.sourcePath]]);
   assert.equal(rates.at(-1)[1], "material-preview:tester");
@@ -182,8 +182,8 @@ test("player supports play/pause, seek, speed, single playback and resource clea
   class Media { paused = true; readyState = 0; networkState = 0; NETWORK_LOADING = 2; duration = NaN; currentTime = 0; playbackRate = 1; removed = false; error = null; loads = 0; async play() { this.paused = false; } pause() { this.paused = true; } removeAttribute() { this.removed = true; } load() { this.loads += 1; } }
   const audio = new Media();
   const react = { useState: (value) => { const i = stateIndex++; state[i] = value; return [value, (next) => { state[i] = next; }]; }, useRef: () => ({ current: null }), useCallback: (fn) => fn, useEffect: (fn) => effects.push(fn) };
-  const module = await loadModule("../app/material-audio-player.tsx", { react, "@/lib/material-audio": { materialAudioUrl } }, { HTMLMediaElement: Media, document: { addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: (name) => listeners.delete(name) } });
-  const tree = module.default({ materialId: "one", title: "Recording" });
+  const subject = await loadModule("../app/material-audio-player.tsx", { react, "@/lib/material-audio": { materialAudioUrl } }, { HTMLMediaElement: Media, document: { addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: (name) => listeners.delete(name) } });
+  const tree = subject.default({ materialId: "one", title: "Recording" });
   const nodes = [];
   function visit(node) { if (!node || typeof node !== "object") return; if (Array.isArray(node)) { node.forEach(visit); return; } nodes.push(node); visit(node.props?.children); }
   visit(tree);

@@ -24,6 +24,52 @@ const pageSource = await read("app/page.tsx");
 const componentSource = await read("app/word-history.tsx");
 const sample = { id: "w1", word: "able", phonetic: "/eɪbl/", meaning: "能够的", exam: "CET-4" };
 
+test("daily vocabulary reuses only catalog rows and bounds progress query parameters", async (t) => {
+  const sqlite = new DatabaseSync(":memory:");
+  t.after(() => sqlite.close());
+  sqlite.exec(`
+    CREATE TABLE vocabulary(id TEXT PRIMARY KEY, exam TEXT, word TEXT, phonetic TEXT, meaning TEXT,
+      example TEXT, frequency INTEGER, source_material_id TEXT);
+    CREATE TABLE word_progress(user_id TEXT, word_id TEXT, status TEXT, mastery INTEGER, review_count INTEGER,
+      wrong_count INTEGER, next_review_at INTEGER, last_reviewed_at INTEGER);
+    INSERT INTO word_progress VALUES ('alice','w0','learning',10,1,0,0,0);
+  `);
+  const insert = sqlite.prepare("INSERT INTO vocabulary VALUES(?, 'CET-4', ?, '', 'word', '', ?, NULL)");
+  for (let i = 0; i < 221; i++) insert.run("w" + i, "word" + i, 221 - i);
+  const catalogQueries = [];
+  const db = drizzle({ prepare(sql) {
+    if (sql.includes('from "vocabulary"')) catalogQueries.push(sql);
+    return { bind(...args) {
+      assert.ok(args.length <= 100);
+      return { async raw() {
+        const statement = sqlite.prepare(sql);
+        statement.setReturnArrays(true);
+        return statement.all(...args);
+      } };
+    } };
+  } });
+  const { module: route } = load(await read("app/api/vocabulary/daily/route.ts"), {
+    "@/db": { getDb: () => db }, "@/db/schema": schema, "@/lib/date": {}, "@/lib/request-security": {},
+    "@/lib/auth": {
+      getSessionUser(request) { const id = request.headers.get("x-test-user"); return id ? { id } : null; },
+      jsonError(error) { throw error; },
+    },
+  });
+  async function batch(id) {
+    const response = await route.GET(new Request("https://test/api/vocabulary/daily?limit=220&cursor=220",
+      { headers: id ? { "x-test-user": id } : {} }));
+    return response.json();
+  }
+  const alice = await batch("alice");
+  assert.equal(new Set(alice.words.map(word => word.id)).size, 220);
+  assert.equal(alice.words[0].id, "w220");
+  assert.equal(alice.words[1].progress.mastery, 10);
+  assert.equal(alice.bank.nextCursor, 219);
+  assert.equal(catalogQueries.length, 3);
+  for (const id of ["bob", null]) assert.ok((await batch(id)).words.every(word => word.progress === null));
+  assert.equal(catalogQueries.length, 3);
+});
+
 test("all rated words are stored distinctly, both known and again; legacy wrong words survive", () => {
   const legacy = { wordId: "old", word: "old", meaning: "旧的", exam: "CET-6", wrongCount: 1, mastery: 0 };
   let words = history.readLocalWordHistory(null, JSON.stringify([legacy]));
@@ -74,7 +120,7 @@ function databaseFixture() {
   const db = drizzle(binding, { schema });
   const { module } = load(apiSource, {
     "@/db": { getDb() { accesses++; return db; } }, "@/db/schema": schema, "@/lib/word-history": history,
-    "@/lib/auth": { async requireUser(request) { const id = request.headers.get("x-test-user"); if (!id) throw new Response("Unauthorized", { status: 401 }); return { user: { id } }; }, jsonError(error) { if (error instanceof Response) return error; throw error; } },
+    "@/lib/auth": { async requireSession(request) { const id = request.headers.get("x-test-user"); if (!id) throw new Response("Unauthorized", { status: 401 }); return { user: { id } }; }, jsonError(error) { if (error instanceof Response) return error; throw error; } },
   });
   return { async query(params = "", id = "user-a") { return module.GET(new Request(`https://test/api/vocabulary/history?${params}`, { headers: id ? { "x-test-user": id } : {} })); }, close() { sqlite.close(); }, get accesses() { return accesses; } };
 }
@@ -188,7 +234,9 @@ function componentHarness(props, globals = {}) {
     useRef(initial) { const i = cursor++; if (!(i in slots)) slots[i] = { current: initial }; return slots[i]; },
     useEffect(callback, deps) { const i = cursor++; const previous = effects[i]; if (!previous || deps.some((value, n) => !Object.is(value, previous.deps[n]))) pending.push(() => { previous?.cleanup?.(); effects[i] = { deps, cleanup: callback() }; }); },
   };
-  const { module } = load(componentSource + "\nexport { HistoryResults };", { react: hooks, "@/lib/word-history": history }, globals);
+  const { module } = load(componentSource + "\nexport { HistoryResults };", {
+    react: hooks, "@/lib/word-history": history, "@/lib/study-storage": { studyStorage: globals.localStorage },
+  }, globals);
   return {
     render() { cursor = 0; const tree = module.HistoryResults(props); while (pending.length) pending.shift()(); return tree; },
     async settle() { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); return this.render(); },

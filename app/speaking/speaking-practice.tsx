@@ -1,19 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SPEAKING_PACK, SPEAKING_RECORDING_MAX_BYTES, speakingAudioExtensions, speakingAudioTypes, speakingSentences, speakingTasks, type SpeakingFeedback, type SpeakingTask } from "@/lib/speaking-tasks";
+import { SPEAKING_RECORDING_MAX_BYTES, speakingAudioExtensions, speakingAudioTypes, speakingSentences, speakingTasks, type SpeakingFeedback, type SpeakingTask } from "@/lib/speaking-tasks";
 import type { SpeakingCreditBalance } from "@/lib/speaking-credits";
 import { encodeSpeakingWav } from "./speaking-wav";
 
 type Phase = "ready" | "permission" | "preparing" | "recording" | "processing" | "review";
-type CreditStatus = { available: boolean; signedIn: boolean; balance: SpeakingCreditBalance | null };
+type CreditStatus = { signedIn: boolean; balance: SpeakingCreditBalance | null };
 type SpeechTarget = "material" | "feedback";
 const formatTime = (seconds: number) => {
   const whole = Math.floor(seconds);
   return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
 };
 const recorderFormats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
-const speakingPackLabel = `${SPEAKING_PACK.credits} 次 AI 批改 · ¥${SPEAKING_PACK.priceFen / 100}`;
 
 async function prepareReplay(clip: Blob, durationMs: number) {
   if (!clip.type.startsWith("audio/webm") || durationMs <= 0) return clip;
@@ -550,11 +549,7 @@ export default function SpeakingPractice({ initialExam }: { initialExam: Speakin
           <a ref={(element) => { creditAction.current = element; }} href="/" target="_blank" rel="noopener" className="speaking-secondary">去首页注册或登录</a>
         </> : <>
           {balance ? <p aria-live="polite">今日免费 {balance.freeRemaining}/1 次 · 其他可用 {balance.savedRemaining} 次</p> : null}
-          {credits.available ? <form action="/api/speaking/credits" method="post" target="_blank" rel="noopener">
-            <button ref={(element) => { creditAction.current = element; }} type="submit" className="speaking-secondary">{speakingPackLabel}</button>
-          </form> : null}
-          <button ref={credits.available ? undefined : (element) => { creditAction.current = element; }} type="button" className="speaking-dialog-dismiss" onClick={() => void refreshCredits()}>刷新次数</button>
-          {credits.available ? <p className="speaking-payment-note">爱发电留言可留空。付款后，次数发放到当前 CET通 账号。</p> : null}
+          <button ref={(element) => { creditAction.current = element; }} type="button" className="speaking-dialog-dismiss" onClick={() => void refreshCredits()}>刷新次数</button>
         </>}
       </div> : null}
       {error ? <p className="speaking-error" role="alert">{error}</p> : null}

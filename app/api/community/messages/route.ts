@@ -1,4 +1,4 @@
-import { getCurrentUser, jsonError, requireUser } from "@/lib/auth";
+import { getSessionUser, jsonError, requireSession } from "@/lib/auth";
 import { assertSameOrigin, enforceRateLimit } from "@/lib/request-security";
 import { runtimeEnv } from "@/lib/runtime";
 
@@ -10,8 +10,8 @@ function database() {
 
 export async function GET(request: Request) {
   try {
-    const current = await getCurrentUser(request);
-    const viewer = current?.user.id ?? "";
+    const viewer = await getSessionUser(request);
+    const viewerId = viewer?.id ?? "";
     const before = Number(new URL(request.url).searchParams.get("before")) || Number.MAX_SAFE_INTEGER;
     const { results } = await database().prepare(`
       SELECT m.id, m.body, m.color, m.category, m.created_at AS createdAt,
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
         AND NOT EXISTS(SELECT 1 FROM wall_reports r WHERE r.message_id = m.id AND r.user_id = ?)
         AND (SELECT COUNT(*) FROM wall_reports r WHERE r.message_id = m.id AND r.reviewed = 0) < 3
       ORDER BY m.id DESC LIMIT 13
-    `).bind(viewer, viewer, before, viewer).all();
+    `).bind(viewerId, viewerId, before, viewerId).all();
     const items = results.slice(0, 12);
     return Response.json({ items, nextCursor: results.length > 12 ? items[11].id : null }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const payload = await request.json() as Record<string, unknown>;
     const db = database();
     if (payload.action === "create") {

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { accountCredentials, usernameCredentials, users, wechatIdentities } from "@/db/schema";
-import { clearSessionCookie, jsonError, requireUser } from "@/lib/auth";
+import { clearSessionCookie, jsonError, requireSession } from "@/lib/auth";
 import { verifyPassword } from "@/lib/password";
 import { assertSameOrigin, enforceRateLimit } from "@/lib/request-security";
 import { consumeWechatCode } from "@/lib/wechat-auth";
@@ -9,7 +9,7 @@ import { consumeWechatCode } from "@/lib/wechat-auth";
 export async function DELETE(request: Request) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     await enforceRateLimit(request, `account-delete-v1:${user.id}`, { limit: 5, windowSeconds: 900 });
     const body = await request.json() as { password?: unknown; verificationCode?: unknown; confirmation?: unknown };
     if (body.confirmation !== "注销账号") {

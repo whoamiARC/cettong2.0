@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
 import { chinaDateKey } from "./date";
 import { runtimeEnv } from "./runtime";
-import { afdianPaymentTotals, type AfdianPaymentTotals } from "./supporters";
 
 export type HomepageEvent = "support_view" | "support_click" | "qq_copy";
-type HomepageDay = { day: string; supportSeen: number; supportClicked: number; qqCopied: number };
-export type HomepageStats = { days: HomepageDay[]; payments: AfdianPaymentTotals };
 
 function homepageDb() {
   const db = runtimeEnv().DB;
@@ -30,23 +27,4 @@ export async function recordHomepageEvent(visitorId: string, event: HomepageEven
        OR excluded.support_clicked > homepage_daily_visitors.support_clicked
        OR excluded.qq_copied > homepage_daily_visitors.qq_copied
   `).bind(day, key, seen, clicked, copied, visitorId).run();
-}
-
-export async function getHomepageStats(): Promise<HomepageStats> {
-  const now = Date.now();
-  const days = Array.from({ length: 7 }, (_, offset) => chinaDateKey(new Date(now - offset * 86_400_000)));
-  const today = days[0];
-  const firstDay = days[days.length - 1];
-  const [daily, payments] = await Promise.all([
-    homepageDb().prepare(`
-      SELECT day, SUM(support_seen) AS supportSeen, SUM(support_clicked) AS supportClicked,
-        SUM(qq_copied) AS qqCopied
-      FROM homepage_daily_visitors
-      WHERE day BETWEEN ? AND ?
-      GROUP BY day
-    `).bind(firstDay, today).all<HomepageDay>(),
-    afdianPaymentTotals(Date.parse(`${firstDay}T00:00:00+08:00`), Date.parse(`${today}T00:00:00+08:00`), now),
-  ]);
-  const recorded = new Map(daily.results.map((row) => [row.day, row]));
-  return { days: days.map((day) => recorded.get(day) ?? { day, supportSeen: 0, supportClicked: 0, qqCopied: 0 }), payments };
 }

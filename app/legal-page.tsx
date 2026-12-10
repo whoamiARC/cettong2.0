@@ -17,7 +17,7 @@ export default function LegalPage({ eyebrow, title, summary, children, updatedAt
       <article>{children}</article>
       <footer>
         <b>还有疑问？</b>
-        <p>请发送邮件至 <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>，并附上你的煜零科技账号用户名（原账号可填写邮箱）和问题截图；爱发电支持款问题请同时附订单号。</p>
+        <p>请发送邮件至 <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>，并附上你的煜零科技账号用户名（原账号可填写邮箱）和问题截图。赞赏相关问题可附支付记录。</p>
         <nav><a href="/terms">用户协议</a><a href="/privacy">隐私政策</a><a href="/refund">支持与说明</a></nav>
       </footer>
     </main>

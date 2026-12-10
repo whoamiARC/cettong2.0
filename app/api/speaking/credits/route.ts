@@ -1,16 +1,15 @@
-import { getCurrentUser, jsonError, requireUser } from "@/lib/auth";
-import { assertSameOrigin, enforceRateLimit } from "@/lib/request-security";
-import { getSpeakingCredits, speakingCheckout, speakingProduct } from "@/lib/speaking-credits";
+import { getSessionUser, jsonError } from "@/lib/auth";
+import { getSpeakingCredits } from "@/lib/speaking-credits";
 
 const headers = { "cache-control": "no-store" };
 
 export async function GET(request: Request) {
   try {
-    const current = await getCurrentUser(request);
-    const balance = current ? await getSpeakingCredits(current.user.id) : null;
+    const viewer = await getSessionUser(request);
+    const balance = viewer ? await getSpeakingCredits(viewer.id) : null;
     return Response.json({
-      available: Boolean(speakingProduct()),
-      signedIn: Boolean(current),
+      available: false,
+      signedIn: Boolean(viewer),
       balance,
       remaining: balance ? balance.freeRemaining + balance.savedRemaining : null,
     }, { headers });
@@ -19,16 +18,6 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
-  try {
-    assertSameOrigin(request);
-    const current = await requireUser(request);
-    const product = speakingProduct();
-    if (!product) return Response.json({ error: "AI 批改包暂未开放购买。" }, { status: 503, headers });
-    await enforceRateLimit(request, "speaking-checkout", { limit: 12, windowSeconds: 600 });
-    const location = await speakingCheckout(current.user.id, product);
-    return new Response(null, { status: 303, headers: { ...headers, location } });
-  } catch (error) {
-    return jsonError(error);
-  }
+export function POST() {
+  return Response.json({ error: "AI 批改包已暂停购买。" }, { status: 410, headers });
 }

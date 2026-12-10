@@ -20,15 +20,28 @@ export default function MessageWall({ userId, onRegister }: { userId?: string; o
   const requestId = useRef("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sequence = useRef(0);
+  const wallRef = useRef<HTMLElement>(null);
+  const activeRequest = useRef<AbortController | null>(null);
+  const retryCursor = useRef<number | undefined>(undefined);
   const load = useCallback(async (before?: number) => {
     const version = ++sequence.current;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    retryCursor.current = before;
     setLoading(true); setLoadError(false);
     try {
-      const response = await fetch(`/api/community/messages${before ? `?before=${before}` : ""}`, { cache: "no-store" });
+      const response = await fetch(`/api/community/messages${before ? `?before=${before}` : ""}`, { cache: "no-store", signal: controller.signal });
+      if (response.status === 503) throw new Error("留言服务暂时不可用，请稍后再试。");
       if (!response.ok) throw new Error("留言暂时没有加载成功，请重试。");
       const data = await response.json() as { items: Note[]; nextCursor: number | null };
       if (version !== sequence.current) return;
-      setNotes((previous) => before ? [...previous, ...data.items.filter((item) => !previous.some((note) => note.id === item.id))] : data.items);
+      setNotes((previous) => {
+        if (!before) return data.items;
+        const seen = new Set(previous.map(note => note.id));
+        return [...previous, ...data.items.filter(note => !seen.has(note.id))];
+      });
+      setNotice("");
       setCursor(data.nextCursor);
     } catch (error) {
       if (version === sequence.current) { setLoadError(true); setNotice(error instanceof Error ? error.message : "读取失败，请重试。"); }
@@ -36,8 +49,17 @@ export default function MessageWall({ userId, onRegister }: { userId?: string; o
   }, []);
   useEffect(() => {
     let disposed = false;
-    queueMicrotask(() => { if (!disposed) void load(); });
-    return () => { disposed = true; sequence.current += 1; };
+    const element = wallRef.current;
+    const observer = element && typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(entries => {
+        if (!disposed && entries.some(entry => entry.isIntersecting)) {
+          observer?.disconnect();
+          void load();
+        }
+      }, { rootMargin: "300px 0px" }) : null;
+    if (observer && element) observer.observe(element);
+    else queueMicrotask(() => { if (!disposed) void load(); });
+    return () => { disposed = true; observer?.disconnect(); activeRequest.current?.abort(); sequence.current += 1; };
   }, [load]);
   useEffect(() => {
     if (composing) dialogRef.current?.showModal();
@@ -53,7 +75,7 @@ export default function MessageWall({ userId, onRegister }: { userId?: string; o
       const result = await response.json() as { error?: string; reactions: number; reacted: number };
       if (!response.ok) { if (response.status === 401) { setComposing(false); onRegister(); } throw new Error(result.error || "操作失败，请重试。"); }
       if (payload.action === "create") {
-        setComposing(false); setBody(""); requestId.current = ""; setNotice("你的纸条已经贴上墙了。"); await load();
+        setComposing(false); setBody(""); requestId.current = ""; await load(); setNotice("你的纸条已经贴上墙了。");
       } else if (payload.action === "delete" || payload.action === "report") {
         setNotes((previous) => previous.filter((note) => note.id !== payload.id));
         setNotice(payload.action === "report" ? "已收到举报，这条留言已对你隐藏。" : "留言已删除。");
@@ -62,7 +84,7 @@ export default function MessageWall({ userId, onRegister }: { userId?: string; o
     finally { busyRef.current = false; setBusy(false); }
   }
 
-  return <section className="message-wall" aria-labelledby="message-wall-title">
+  return <section ref={wallRef} className="message-wall" aria-labelledby="message-wall-title">
     <header className="message-wall-heading"><div><span className="study-kicker">CET通 · 备考留言墙</span><h2 id="message-wall-title">上岸前，留句话。</h2><p>记录今天的小进步，也给下一位同学一点勇气。</p></div><button className="wall-write" onClick={() => { if (!userId) { onRegister(); return; } setNotice(""); setComposing(true); }}>＋ 贴一张</button></header>
     <div className="wall-board" aria-busy={loading}>
       {notes.map((note) => <article className={`wall-note paper-${note.color}`} key={note.id}>
@@ -76,7 +98,7 @@ export default function MessageWall({ userId, onRegister }: { userId?: string; o
       {!notes.length && !loading && !loadError ? <div className="wall-empty"><span aria-hidden="true">✎</span><h3>第一张纸条，留给你。</h3><p>今天记住的一个词，也值得贴在这里。</p><button onClick={() => { if (userId) setComposing(true); else onRegister(); }}>写下第一句 →</button></div> : null}
       {!notes.length && loading ? <p className="wall-empty">正在展开大家的纸条…</p> : null}
     </div>
-    <div className="wall-bottom"><p role="status">{notice || "每一张纸条，都来自正在努力的同学。"}</p>{loadError ? <button onClick={() => void load()}>重新加载</button> : cursor ? <button disabled={loading || busy} onClick={() => void load(cursor)}>{loading ? "正在展开…" : "再看看其他纸条 ↓"}</button> : null}</div>
+    <div className="wall-bottom"><p role="status">{notice || "每一张纸条，都来自正在努力的同学。"}</p>{loadError ? <button onClick={() => void load(retryCursor.current)}>重新加载</button> : cursor ? <button disabled={loading || busy} onClick={() => void load(cursor)}>{loading ? "正在展开…" : "再看看其他纸条 ↓"}</button> : null}</div>
     <dialog ref={dialogRef} className={`wall-compose paper-${color}`} aria-labelledby="wall-compose-title" onCancel={(event) => { event.preventDefault(); if (!busy) setComposing(false); }}>
       <form onSubmit={(event) => { event.preventDefault(); if (!requestId.current) requestId.current = crypto.randomUUID(); void act({ action: "create", body, color, category, requestId: requestId.current }); }}>
         <header><h2 id="wall-compose-title">把这一刻贴下来。</h2><button type="button" disabled={busy} aria-label="关闭留言编辑" onClick={() => setComposing(false)}>×</button></header>

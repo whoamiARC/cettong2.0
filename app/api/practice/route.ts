@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, like, notInArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { dailyPlanItems, dailyPlans, questionOptions, questions, questionSets, studyEvents, userAnswers, wrongbook } from "@/db/schema";
-import { getCurrentUser, jsonError, requireUser } from "@/lib/auth";
+import { getSessionUser, jsonError, requireSession } from "@/lib/auth";
 import { addReviewDays, chinaDateKey } from "@/lib/date";
 import { assertSameOrigin } from "@/lib/request-security";
 import { gradeAnswer } from "@/lib/learning-state";
@@ -14,16 +14,16 @@ export async function GET(request: Request) {
     const allowedSections = ["listening", "cloze", "matching", "reading", "translation", "writing"] as const;
     const requestedSection = url.searchParams.get("section");
     const section = allowedSections.find((item) => item === requestedSection);
-    const current = await getCurrentUser(request);
+    const viewer = await getSessionUser(request);
     const limit = Math.min(50, Math.max(5, Number(url.searchParams.get("limit")) || 30));
     const db = getDb();
-    const answeredRows = current
-      ? await db.select({ questionId: userAnswers.questionId }).from(userAnswers).where(eq(userAnswers.userId, current.user.id)).groupBy(userAnswers.questionId)
-      : [];
-    const answeredIds = answeredRows.map((row) => row.questionId);
+    const previousAnswers = viewer ? db.select({ questionId: userAnswers.questionId }).from(userAnswers)
+      .where(eq(userAnswers.userId, viewer.id)) : null;
     const filters = [eq(questionSets.exam, exam), like(questionSets.id, "ai-%")];
     if (section) filters.push(eq(questionSets.sectionType, section));
-    if (answeredIds.length) filters.push(notInArray(questions.id, answeredIds));
+    if (previousAnswers) filters.push(notInArray(questions.id, previousAnswers));
+    const [answered] = viewer ? await db.select({ count: sql<number>`count(distinct ${userAnswers.questionId})` })
+      .from(userAnswers).where(eq(userAnswers.userId, viewer.id)) : [];
     const rows = await db.select({
       id: questions.id,
       setId: questions.setId,
@@ -51,15 +51,21 @@ export async function GET(request: Request) {
     const options = ids.length
       ? await db.select().from(questionOptions).where(inArray(questionOptions.questionId, ids)).orderBy(asc(questionOptions.position))
       : [];
+    const optionsByQuestion = new Map<string, Array<{ label: string; content: string }>>();
+    for (const { questionId, label, content } of options) {
+      const list = optionsByQuestion.get(questionId);
+      if (list) list.push({ label, content });
+      else optionsByQuestion.set(questionId, [{ label, content }]);
+    }
     return Response.json({
       questions: rows.map((row) => ({
         ...row,
         audioUrl: null,
         wordBank: JSON.parse(row.wordBankJson || "[]"),
         wordBankJson: undefined,
-        options: options.filter((option) => option.questionId === row.id).map(({ label, content }) => ({ label, content })),
+        options: optionsByQuestion.get(row.id) ?? [],
       })),
-      access: { free: true, limit, answered: answeredIds.length, contentOrigin: "ai-original", reviewStatus: "approved" },
+      access: { free: true, limit, answered: answered?.count ?? 0, contentOrigin: "ai-original", reviewStatus: "approved" },
     });
   } catch (error) {
     return jsonError(error);
@@ -69,7 +75,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const payload = await request.json() as { questionId?: string; answer?: string; optionContent?: string; durationSeconds?: number; selfChecked?: boolean };
     const questionId = payload.questionId?.trim() ?? "";
     const answer = payload.answer?.trim() ?? "";

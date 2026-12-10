@@ -6,14 +6,8 @@ type RuntimeEnv = {
   AI?: {
     run(model: string, input: Record<string, unknown>): Promise<unknown>;
   };
-  AFDIAN_CREATOR_USER_ID?: string;
   AFDIAN_API_TOKEN?: string;
-  AFDIAN_PLAN_ID?: string;
-  AFDIAN_SPEAKING_PLAN_ID?: string;
-  AFDIAN_SPEAKING_SKU_ID?: string;
-  AFDIAN_CREATOR_SLUG?: string;
-  AFDIAN_CLIENT_ID?: string;
-  AFDIAN_CLIENT_SECRET?: string;
+  AFDIAN_CREATOR_USER_ID?: string;
   SESSION_SECRET?: string;
   CETTONG_ADMIN_TOKEN?: string;
   OPENAI_API_KEY?: string;

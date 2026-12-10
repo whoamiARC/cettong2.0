@@ -57,7 +57,7 @@ export async function deleteSession(request: Request) {
   if (token) await getDb().delete(sessions).where(eq(sessions.id, sha256(token)));
 }
 
-async function getSessionUser(request: Request, explicitToken?: string) {
+export async function getSessionUser(request: Request, explicitToken?: string) {
   const token = explicitToken ?? getCookie(request, SESSION_COOKIE);
   if (!token) return null;
   const [session] = await getDb().select({ user: users }).from(sessions)
@@ -71,15 +71,17 @@ export async function getCurrentUser(request: Request, explicitToken?: string) {
   const user = await getSessionUser(request, explicitToken);
   if (!user) return null;
   const db = getDb();
-  const [membership] = await db.select().from(memberships)
-    .where(and(eq(memberships.userId, user.id), eq(memberships.status, "active"), gt(memberships.expiresAt, now)))
-    .orderBy(desc(memberships.expiresAt)).limit(1);
-  const [emailCredential] = await db.select({ userId: accountCredentials.userId, email: accountCredentials.emailNormalized }).from(accountCredentials)
-    .where(eq(accountCredentials.userId, user.id)).limit(1);
-  const [usernameCredential] = await db.select({ userId: usernameCredentials.userId, username: usernameCredentials.username }).from(usernameCredentials)
-    .where(eq(usernameCredentials.userId, user.id)).limit(1);
-  const [wechatIdentity] = await db.select({ userId: wechatIdentities.userId }).from(wechatIdentities)
-    .where(eq(wechatIdentities.userId, user.id)).limit(1);
+  const [[membership], [emailCredential], [usernameCredential], [wechatIdentity]] = await db.batch([
+    db.select().from(memberships)
+      .where(and(eq(memberships.userId, user.id), eq(memberships.status, "active"), gt(memberships.expiresAt, now)))
+      .orderBy(desc(memberships.expiresAt)).limit(1),
+    db.select({ userId: accountCredentials.userId, email: accountCredentials.emailNormalized }).from(accountCredentials)
+      .where(eq(accountCredentials.userId, user.id)).limit(1),
+    db.select({ userId: usernameCredentials.userId, username: usernameCredentials.username }).from(usernameCredentials)
+      .where(eq(usernameCredentials.userId, user.id)).limit(1),
+    db.select({ userId: wechatIdentities.userId }).from(wechatIdentities)
+      .where(eq(wechatIdentities.userId, user.id)).limit(1),
+  ]);
   return {
     user,
     membership: membership ?? null,
@@ -107,6 +109,12 @@ export async function requireMaterialSession(request: Request, materialId: strin
   return result;
 }
 
+export async function requireSession(request: Request) {
+  const user = await getSessionUser(request);
+  if (!user) throw loginRequired();
+  return { user };
+}
+
 export async function requireUser(request: Request) {
   const current = await getCurrentUser(request);
   if (!current) throw loginRequired();
@@ -121,6 +129,16 @@ export async function requireMember(request: Request) {
 
 export function jsonError(error: unknown) {
   if (error instanceof Response) return error;
+  // Drizzle can wrap the D1 error in a cause. Keep the public response generic.
+  let cause = error;
+  for (let depth = 0; depth < 5 && cause instanceof Error; depth++, cause = cause.cause) {
+    if (/exceeded D1.s free tier daily row (?:read|write) limit/i.test(cause.message)) {
+      const now = Date.now();
+      const retrySeconds = Math.ceil((86_400_000 - now % 86_400_000) / 1000);
+      return Response.json({ error: "数据库今日额度已用完，请在北京时间上午八点后重试。" },
+        { status: 503, headers: { "retry-after": String(retrySeconds), "cache-control": "no-store" } });
+    }
+  }
   console.error("Unhandled API error", error);
   return Response.json({ error: "服务暂时开小差，请稍后重试" }, { status: 500 });
 }

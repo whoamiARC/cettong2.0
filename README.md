@@ -25,6 +25,8 @@ npx wrangler dev --local --config dist/server/wrangler.json
 
 公开仓库随附原创练习和数据库结构。用户数据、历史真题与音频、导入词库、口语示范录音以及 R2 预览包由部署方独立准备。要生成资料目录，可在仓库的父目录中创建 `四级` 和 `六级`，放入有权发布的资料，再运行 `npm run materials:index` 和 `npm run practice:catalog`。相关导入与上传脚本位于 `scripts/`。
 
+在构建后运行 `node --experimental-strip-types --test tests/*.test.mjs` 可执行回归测试。完整测试套件还会读取生产真题目录、资料与词库审核报告，以及部署方的统一账号文档。仅使用公开仓库时，依赖这些文件的测试无法全部通过。
+
 ## 项目目录
 
 - `app/` 包含页面、组件和 API。

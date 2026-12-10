@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, stat, writeFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-const workspace = path.resolve(process.env.CETTONG_MATERIALS_ROOT || path.join(process.cwd(), ".."));
+const workspace = path.resolve(process.cwd(), "..");
 const roots = [
   { exam: "CET-4", path: path.join(workspace, "四级") },
   { exam: "CET-6", path: path.join(workspace, "六级") },
@@ -95,14 +95,7 @@ function classifySections(filename, relativePath, role, extension) {
 
 const allEntries = [];
 for (const root of roots) {
-  let candidates;
-  try {
-    candidates = await walk(root.path);
-  } catch (error) {
-    if (error.code !== "ENOENT" || error.path !== root.path) throw error;
-    candidates = [];
-  }
-  for (const absolutePath of candidates) {
+  for (const absolutePath of await walk(root.path)) {
     const relativePath = path.relative(workspace, absolutePath).replaceAll("\\", "/");
     const extension = path.extname(absolutePath).toLowerCase();
     const filename = path.basename(absolutePath, extension);

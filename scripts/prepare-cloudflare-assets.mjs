@@ -15,14 +15,29 @@ await Promise.all(legacyPaperAudio.map(async (filename) => {
   await rm(path.join(audioDirectory, filename), { force: true });
 }));
 
-const practiceDirectory = path.resolve(import.meta.dirname, "..", "dist", "client", "practice-data");
+const clientDirectory = path.resolve(import.meta.dirname, "..", "dist", "client");
+const practiceDirectory = path.join(clientDirectory, "practice-data");
 const questions = JSON.stringify(approvedAiQuestions);
 const revision = createHash("sha256").update(questions).digest("hex");
-await mkdir(practiceDirectory, { recursive: true });
+const bank = `{"revision":"${revision}","questions":${questions}}`;
+const snapshots = path.join(practiceDirectory, "snapshots");
+await mkdir(snapshots, { recursive: true });
 await Promise.all([
-  writeFile(path.join(practiceDirectory, "bank.json"), `{"revision":"${revision}","questions":${questions}}`, "utf8"),
+  writeFile(path.join(practiceDirectory, "bank.json"), bank, "utf8"),
+  writeFile(path.join(snapshots, `${revision}.json`), bank, "utf8"),
   writeFile(path.join(practiceDirectory, "revision.json"), JSON.stringify({ revision }), "utf8"),
 ]);
+
+const papersDirectory = path.join(clientDirectory, "exam-paper-bundles");
+const paperDetails = path.join(papersDirectory, "details");
+await mkdir(paperDetails, { recursive: true });
+for (const exam of ["cet-4", "cet-6"]) {
+  const { bundles } = JSON.parse(await readFile(path.join(papersDirectory, `${exam}.json`), "utf8"));
+  await Promise.all(bundles.map((bundle) => {
+    if (!/^cet-[46]-[0-9a-z-]+$/.test(bundle.id)) throw new Error(`Invalid paper bundle ID: ${bundle.id}`);
+    return writeFile(path.join(paperDetails, `${bundle.id}.json`), JSON.stringify(bundle));
+  }));
+}
 
 const wranglerConfig = JSON.parse(await readFile(wranglerConfigPath, "utf8"));
 wranglerConfig.ai = { binding: "AI" };

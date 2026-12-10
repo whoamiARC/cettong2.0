@@ -1,4 +1,4 @@
-import { jsonError, requireUser } from "@/lib/auth";
+import { jsonError, requireSession } from "@/lib/auth";
 import { generateSpeakingFeedback, transcribeSpeakingAudio } from "@/lib/deepseek-speaking";
 import { assertSameOrigin, enforceRateLimit } from "@/lib/request-security";
 import { runtimeEnv } from "@/lib/runtime";
@@ -48,7 +48,7 @@ function validFeedback(result: unknown): CoachFeedback | null {
     ? JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, "")) as unknown
     : content;
   if (!data || typeof data !== "object") return null;
-  const { covered, improvements, practiceLines } = data as { covered?: unknown; improvements?: unknown; practiceLines?: unknown };
+  const { covered, improvements, practiceLines } = data as Partial<Record<keyof CoachFeedback, unknown>>;
   if (typeof covered !== "string" || !covered.trim()) return null;
   const tips = listOfText(improvements, 2, 220);
   const sentences = Array.isArray(practiceLines) ? practiceLines
@@ -61,7 +61,7 @@ function validFeedback(result: unknown): CoachFeedback | null {
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireUser(request);
+    const { user } = await requireSession(request);
     const task = speakingTasks.find((item) => item.id === new URL(request.url).searchParams.get("task"));
     if (!task) return failure("找不到这道口语题，请回到练习页重试。", 404);
     const mimeType = request.headers.get("content-type")?.split(";")[0].trim() ?? "";
