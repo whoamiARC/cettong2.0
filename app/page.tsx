@@ -2401,9 +2401,11 @@ export default function Home({ view: initialView = "home", initialWall }: { view
               {paperBundleAudioFiles.length ? <div className="bundle-audio-list">{paperBundleAudioFiles.map((file) => <div key={`${file.id}-${file.sourceSetNumber ?? "own"}`}><span><b>{file.sourceSetNumber ? `第${file.sourceSetNumber}套 · ` : ""}{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span>{auth.current && file.materialId ? <MaterialAudioPlayer key={file.materialId} materialId={file.materialId} title={file.title} /> : file.materialId ? <button className="locked-audio" onClick={requestFreeAccountForMaterial}>免费注册后播放 →</button> : <button className="locked-audio" disabled>音频正在入库</button>}</div>)}</div> : <p className="bundle-empty">这套试卷暂未提供可播放的音频。</p>}
             </section>
             {paperBundleExplanation ? <section className="exam-explanation-section">
-              <div className="bundle-file-title"><span>解</span><div><h3>学习解析</h3><small>DeepSeek AI 生成 · 学习参考</small></div></div>
+              <div className="bundle-file-title"><span>解</span><div><h3>学习解析</h3><small>DeepSeek AI 生成 · 查看解析覆盖范围</small></div></div>
               <a href={paperBundleExplanation} target="_blank" rel="noopener noreferrer">打开本套解析 <span aria-hidden="true">↗</span></a>
-            </section> : null}
+            </section> : <section className="exam-explanation-section">
+              <div className="bundle-file-title"><span>解</span><div><h3>学习解析</h3><small>对应答案册待核对</small></div></div>
+            </section>}
           </div>
           <footer><span>{auth.current ? "免费账号校验后按需加载资料" : "注册免费账号后即可下载全部资料"}</span><button className={auth.current ? "" : "modal-member-cta"} onClick={auth.current ? () => setPaperBundlePreview(null) : requestFreeAccountForMaterial}>{auth.current ? "继续看其他套题" : "免费注册并下载"}</button></footer>
         </section>

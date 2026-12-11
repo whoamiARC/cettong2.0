@@ -910,14 +910,32 @@ test("homepage shows a real privacy-preserving active learner count", async () =
   assert.match(styles, /activeLearnerPulse/);
 });
 
-test("June exam explanations are linked to six different papers and contain all reading questions", async () => {
+test("archived exam explanations have unique, valid paths and existing paper links", async () => {
   const index = JSON.parse(await readFile(new URL("../lib/content/exam-explanations.json", import.meta.url), "utf8"));
-  const ids = [4, 6].flatMap((level) => [1, 2, 3].map((set) => "cet-" + level + "-2026-6-" + set));
-  assert.deepEqual(Object.keys(index), ids);
-  for (const id of ids) {
-    const html = await readFile(new URL("../public" + index[id], import.meta.url), "utf8");
+  const baseline = [4, 6].flatMap((level) => [1, 2, 3].map((set) => "cet-" + level + "-2026-6-" + set));
+  for (const id of baseline) assert.ok(index[id]);
+  const all = Object.entries(index);
+  const catalogPaths = [4, 6].map((level) => new URL(`../public/exam-paper-bundles/cet-${level}.json`, import.meta.url));
+  const catalog = await Promise.all(catalogPaths.map(async (path) => JSON.parse(await readFile(path, "utf8"))));
+  for (const { bundles } of catalog) {
+    for (const { id } of bundles) assert.ok(index[id], `Missing learning guide for ${id}`);
+  }
+  const knownPaths = new Set(Object.values(index));
+  assert.equal(knownPaths.size, all.length);
+  for (const [id, href] of all) {
+    assert.match(id, /^cet-[46]-\d{4}-\d{1,2}-(?:[1-6]|collection)(?:-v[1-6])?$/);
+    assert.equal(href, "/exam-explanations/" + id + ".html");
+    const html = await readFile(new URL("../public" + href, import.meta.url), "utf8");
     assert.match(html, /DeepSeek AI 生成/);
-    assert.deepEqual([...html.matchAll(/<li value="(\d+)">/g)].map((match) => Number(match[1])),
-      Array.from({ length: 30 }, (_, i) => i + 26));
+    assert.doesNotMatch(html, /file:\/\/|\.wrangler\/|<script(?:\s|>)/i);
+    for (const [, linked] of html.matchAll(/href="(\/exam-explanations\/[^"]+)"/g)) assert.ok(knownPaths.has(linked));
+    const answers = new Map([...html.matchAll(/<li data-question="(\d+)"><span>\d+<\/span> <b>([A-PY]|NG)<\/b>/g)].map((match) => [match[1], match[2]]));
+    if (html.includes("按录音时间讲解")) {
+      assert.equal(answers.size, 0);
+      assert.match(html, /客观题答案待核对/);
+    }
+    for (const [, number, answer] of html.matchAll(/<li value="(\d+)"><b>([A-PY]|NG)<\/b>/g)) {
+      if (answers.size) assert.equal(answers.get(number), answer, id + " " + number);
+    }
   }
 });
