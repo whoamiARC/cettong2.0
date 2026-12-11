@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/media-has-caption -- 每道听力题在播放器下方提供可访问的完整逐字稿 */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { preload } from "react-dom";
 import { chinaDateKey as todayKey } from "@/lib/date";
 import { studyStorage as localStorage } from "@/lib/study-storage";
@@ -28,6 +28,7 @@ const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
   : "/api/practice/bank";
 const communityStatsUrl = "/api/community/stats";
 const accountStatusUrl = "/api/auth/me";
+const MessageWall = lazy(() => import("./message-wall"));
 
 type Exam = "CET-4" | "CET-6";
 type WordMode = "sequential" | "random";
@@ -56,7 +57,7 @@ type SourceImagePreview = { images: Array<{ src: string; alt: string }>; index: 
 type WrongQuestionItem = { questionId: string; stem: string; answer: string; explanation: string; setTitle: string; exam: Exam; wrongCount: number; correctStreak?: number; nextReviewAt?: string | Date | number };
 type WrongWordItem = { wordId: string; word: string; phonetic: string; meaning: string; exam: Exam; wrongCount: number; mastery: number; nextReviewAt?: string | Date | number };
 type FavoriteKind = "question" | "material" | "word";
-export type ProductView = "home" | "practice" | "vocabulary" | "materials" | "review" | "favorites" | "summary" | "heatmap" | "me";
+export type ProductView = "home" | "practice" | "vocabulary" | "materials" | "review" | "favorites" | "summary" | "heatmap" | "me" | "message-wall";
 type FavoriteRecord = { targetId: string; targetType: FavoriteKind; title: string; subtitle: string; detail: string };
 type PracticeSetCursors = Record<Exam, Record<PracticeSection, number>>;
 type CurrentUser = {
@@ -179,11 +180,12 @@ function chineseDate(dateKey: string) {
 
 const VIEW_BY_PATH: Record<string, ProductView> = {
   "/": "home", "/practice": "practice", "/vocabulary": "vocabulary", "/materials": "materials", "/review": "review",
-  "/favorites": "favorites", "/summary": "summary", "/heatmap": "heatmap", "/me": "me",
+  "/favorites": "favorites", "/summary": "summary", "/heatmap": "heatmap", "/me": "me", "/message-wall": "message-wall",
 };
 const VIEW_TITLES: Record<ProductView, string> = {
   home: "CET通｜历年真题与四六级备考｜完全免费", practice: "每日刷题｜CET通", vocabulary: "四六级大纲词汇｜CET通", materials: "四六级真题资料｜CET通",
   review: "错题复习｜CET通", favorites: "我的收藏｜CET通", summary: "刷题总结｜CET通", heatmap: "自律热力图｜CET通", me: "我的｜CET通",
+  "message-wall": "备考留言墙｜CET通",
 };
 
 /** Same-app views share one client component, so switch them in place instead of reloading the whole page. */
@@ -2025,6 +2027,7 @@ export default function Home({ view: initialView = "home" }: { view?: ProductVie
           <a className={view === "summary" ? "active" : ""} href="/summary"><i>◎</i>刷题总结</a>
           <a className={view === "favorites" ? "active" : ""} href="/favorites"><i>♡</i>我的收藏<em>{favorites.length}</em></a>
           <a className={view === "heatmap" ? "active" : ""} href="/heatmap"><i>▦</i>自律热力图</a>
+          <a className={view === "message-wall" ? "active" : ""} aria-current={view === "message-wall" ? "page" : undefined} href="/message-wall"><i aria-hidden="true">▧</i>留言墙</a>
           <a className={view === "me" ? "active" : ""} href="/me"><i>◎</i>我的</a>
         </nav>
         <div className="rail-community">
@@ -2057,7 +2060,10 @@ export default function Home({ view: initialView = "home" }: { view?: ProductVie
       <main id="main-content" className={`page-view page-view-${view}`}>
         {cloudSyncing ? <div className="study-sync-status" role="status">正在同步学习档案，完成后即可继续作答与收藏。</div> : cloudSyncError ? <div className="study-sync-status" role="status">云端暂时未同步，当前显示本机记录。<button onClick={() => window.location.reload()}>重新同步</button></div> : null}
         {view === "me" ? <MyLearning onCopyGroup={copyQQGroup} ready={authReady} name={auth.current?.user.displayName} onAccount={openAccount} /> : null}
-        {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} userId={auth.current?.user.id} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
+        {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
+        {view === "message-wall" ? <Suspense fallback={<section className="message-wall"><h1>备考留言墙</h1><p role="status">正在展开大家的纸条…</p></section>}>
+          <MessageWall key={auth.current?.user.id ?? "guest"} userId={auth.current?.user.id} authReady={authReady} onRegister={openRegistrationAuth} />
+        </Suspense> : null}
         {view === "practice" ? <>
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}
         {entryError ? <section className="entry-error" role="alert"><p>{entryError}</p><a href="/review">返回错题本</a><a href="/practice">继续日常练习</a></section> : null}

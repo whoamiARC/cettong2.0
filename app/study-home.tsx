@@ -1,13 +1,11 @@
 import { chinaDateKey } from "@/lib/date";
 import { CommunityShortcuts } from "./community-actions";
 import RegisteredLearners from "./registered-learners";
-import MessageWall from "./message-wall";
 
 type StudyHomeProps = {
   exam: "CET-4" | "CET-6";
   ready: boolean;
   name?: string;
-  userId?: string;
   date: string;
   questions: number;
   words: number;
@@ -75,6 +73,12 @@ export default function StudyHome(props: StudyHomeProps) {
       </section>
     </div>
 
+    <a id="message-wall" className="wall-entrance" href="/message-wall">
+      <span className="wall-entrance-icon" aria-hidden="true">✎</span>
+      <span><strong>备考留言墙</strong><small>贴下今天的小进步，给一起备考的同学打气。</small></span>
+      <span className="wall-entrance-action">去留言墙 <i aria-hidden="true">→</i></span>
+    </a>
+
     <section className="study-guide-section" aria-labelledby="study-guide-title">
       <header><div><span>FREE STUDY GUIDES / 免费学习讲解</span><h2 id="study-guide-title">知道答案，也要知道为什么。</h2><p>读完整的原创例题、定位证据和排除过程，再把方法带回自己的练习。</p></div><a href="/learn">全部学习指南 →</a></header>
       <div className="study-guide-links">
@@ -98,6 +102,5 @@ export default function StudyHome(props: StudyHomeProps) {
       <ol className="study-days">{days.map((day, index) => <li key={day.key}><span>{index === 6 ? "今天" : day.label}</span><div className={`${day.count ? "is-active" : ""} ${index === 6 ? "is-today" : ""}`} aria-label={`${day.key}，${ready ? `${day.count} 个学习动作` : "正在加载"}`}>{day.count ? "✓" : "·"}</div><small>{ready ? day.count ? `${day.count} 项` : "待点亮" : "—"}</small></li>)}</ol>
     </section>
     {!name ? <div className="study-save-note"><p><b>让进度，跟着你走。</b><span>免费注册后，可保存并同步学习档案。</span></p><button className="study-text-button" onClick={onRegister}>免费注册 <span aria-hidden="true">→</span></button></div> : null}
-    <MessageWall key={props.userId ?? "guest"} userId={props.userId} onRegister={onRegister} />
   </div>;
 }

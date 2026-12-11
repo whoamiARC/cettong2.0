@@ -70,6 +70,19 @@ test("all study routes render the shared shell without an account or remote serv
   }
 });
 
+test("homepage links to a standalone message wall", async () => {
+  const home = await (await render("/")).text();
+  assert.match(home, /class="wall-entrance" href="\/message-wall"/);
+  assert.doesNotMatch(home, /class="wall-board"/);
+
+  const response = await render("/message-wall");
+  assert.equal(response.status, 200);
+  const wall = await response.text();
+  assert.match(wall, /<title>备考留言墙｜CET通<\/title>/);
+  assert.match(wall, /id="message-wall-title">备考留言墙/);
+  assert.match(wall, /点赞最多/);
+});
+
 test("mobile navigation exposes practice and vocabulary and groups reports under My with one active item", async () => {
   const cases = [["/", "/"], ["/vocabulary", "/vocabulary?exam=CET-4"], ["/practice", "/practice?exam=CET-4"], ["/materials", "/materials"], ["/review", "/review"], ["/me", "/me"], ["/summary", "/me"], ["/heatmap", "/me"], ["/favorites", "/me"]];
   for (const [path, activeHref] of cases) {
