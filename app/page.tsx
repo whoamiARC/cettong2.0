@@ -22,6 +22,7 @@ import { dueReviews, gradeAnswer, reviewTime, wordExam } from "@/lib/learning-st
 import { CETTONG_PRODUCT, PLATFORM_ACCOUNT } from "@/lib/platform-account";
 import { practiceSections, type PracticeQuestion, type PracticeSection } from "@/lib/practice-content";
 import { ACTIVE_WINDOW_MINUTES } from "@/lib/presence-cookie";
+import type { WallSnapshot } from "@/lib/message-wall-data";
 
 const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
   ? `/practice-data/snapshots/${process.env.NEXT_PUBLIC_PRACTICE_REVISION}.json`
@@ -194,7 +195,7 @@ function clientViewFor(url: URL): ProductView | null {
   return VIEW_BY_PATH[url.pathname.replace(/\/+$/, "") || "/"] ?? null;
 }
 
-export default function Home({ view: initialView = "home" }: { view?: ProductView } = {}) {
+export default function Home({ view: initialView = "home", initialWall }: { view?: ProductView; initialWall?: WallSnapshot } = {}) {
   const [view, setView] = useState<ProductView>(initialView);
   const [routeEntry, setRouteEntry] = useState(0);
 
@@ -360,6 +361,7 @@ export default function Home({ view: initialView = "home" }: { view?: ProductVie
       if (path === window.location.pathname + window.location.search) return;
       window.history.pushState({ cettongView: next }, "", path);
     }
+    if (next === "message-wall") preload("/api/community/messages", { as: "fetch", crossOrigin: "anonymous" });
     document.title = VIEW_TITLES[next];
     navigationVersionRef.current += 1;
     wordFocusRequestRef.current?.abort();
@@ -404,6 +406,8 @@ export default function Home({ view: initialView = "home" }: { view?: ProductVie
   }, [switchView]);
   const today = todayKey();
   const signedIn = Boolean(auth.current);
+  const wallViewerId = authReady ? auth.current?.user.id ?? null : initialWall?.viewerId ?? null;
+  const wallFirstPage = routeEntry === 0 && initialWall?.viewerId === wallViewerId ? initialWall.data : undefined;
   const storageScope = auth.current?.user.id ? `user-${auth.current.user.id}` : "guest";
   const getPracticeSets = useMemo(() => indexPracticeSets(questionBank), [questionBank]);
   const practiceSets = getPracticeSets(exam, practiceSection);
@@ -2062,7 +2066,7 @@ export default function Home({ view: initialView = "home" }: { view?: ProductVie
         {view === "me" ? <MyLearning onCopyGroup={copyQQGroup} ready={authReady} name={auth.current?.user.displayName} onAccount={openAccount} /> : null}
         {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
         {view === "message-wall" ? <Suspense fallback={<section className="message-wall"><h1>备考留言墙</h1><p role="status">正在展开大家的纸条…</p></section>}>
-          <MessageWall key={auth.current?.user.id ?? "guest"} userId={auth.current?.user.id} authReady={authReady} onRegister={openRegistrationAuth} />
+          <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} onRegister={openRegistrationAuth} />
         </Suspense> : null}
         {view === "practice" ? <>
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}
@@ -2281,6 +2285,7 @@ export default function Home({ view: initialView = "home" }: { view?: ProductVie
         <a className={view === "vocabulary" ? "active" : ""} aria-current={view === "vocabulary" ? "page" : undefined} href={`/vocabulary?exam=${exam}`}><span aria-hidden="true">Aa</span>背词</a>
         <a className={view === "materials" ? "active" : ""} aria-current={view === "materials" ? "page" : undefined} href="/materials"><span aria-hidden="true">▤</span>资料</a>
         <a className={view === "review" ? "active" : ""} aria-current={view === "review" ? "page" : undefined} href="/review"><span aria-hidden="true">↺</span>复习</a>
+        <a className={view === "message-wall" ? "active" : ""} aria-current={view === "message-wall" ? "page" : undefined} href="/message-wall"><span aria-hidden="true">▧</span>留言墙</a>
         <a className={["me", "summary", "heatmap", "favorites"].includes(view) ? "active" : ""} aria-current={["me", "summary", "heatmap", "favorites"].includes(view) ? "page" : undefined} href="/me"><span aria-hidden="true">◎</span>我的</a>
       </nav>
 

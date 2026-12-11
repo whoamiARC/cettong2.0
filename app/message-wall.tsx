@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { WallNote, WallPage } from "@/lib/message-wall-data";
 
-type Note = { id: number; body: string; color: string; category: string; createdAt: number; name: string; mine: number; reacted: number; reactions: number };
 type Sort = "newest" | "popular";
 type Cursor = number | string;
 const categories = [{ id: "today", label: "今日小进步" }, { id: "wish", label: "考前心愿" }, { id: "cheer", label: "给你打气" }];
@@ -15,11 +15,17 @@ const noteTime = new Intl.DateTimeFormat("zh-CN", {
   hourCycle: "h23",
 });
 
-export default function MessageWall({ userId, authReady, onRegister }: { userId?: string; authReady: boolean; onRegister: () => void }) {
-  const [notes, setNotes] = useState<Note[]>([]);
+export default function MessageWall({ userId, authReady, initialPage, onRegister }: {
+  userId?: string;
+  authReady: boolean;
+  initialPage?: WallPage;
+  onRegister: () => void;
+}) {
+  const [notes, setNotes] = useState<WallNote[]>(initialPage?.items ?? []);
   const [sort, setSort] = useState<Sort>("newest");
-  const [cursor, setCursor] = useState<Cursor | null>(null);
-  const [loading, setLoading] = useState(true);
+  const sortChanged = useRef(false);
+  const [cursor, setCursor] = useState<Cursor | null>(initialPage?.nextCursor ?? null);
+  const [loading, setLoading] = useState(!initialPage);
   const [notice, setNotice] = useState("");
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,10 +50,11 @@ export default function MessageWall({ userId, authReady, onRegister }: { userId?
       const params = new URLSearchParams();
       if (sort === "popular") params.set("sort", sort);
       if (before !== undefined) params.set(sort === "popular" ? "cursor" : "before", String(before));
-      const response = await fetch(`/api/community/messages?${params}`, { cache: "no-store", signal: controller.signal });
+      const url = params.size ? `/api/community/messages?${params}` : "/api/community/messages";
+      const response = await fetch(url, { signal: controller.signal });
       if (response.status === 503) throw new Error("留言服务暂时不可用，请稍后再试。");
       if (!response.ok) throw new Error("留言暂时没有加载成功，请重试。");
-      const data = await response.json() as { items: Note[]; nextCursor: number | null; nextPage?: string | null };
+      const data = await response.json() as WallPage;
       if (version !== sequence.current) return;
       setNotes((previous) => {
         if (!before) return data.items;
@@ -62,9 +69,11 @@ export default function MessageWall({ userId, authReady, onRegister }: { userId?
   }, [sort]);
   useEffect(() => {
     let disposed = false;
-    queueMicrotask(() => { if (!disposed) void load(); });
+    if (!initialPage || sortChanged.current) {
+      queueMicrotask(() => { if (!disposed) void load(); });
+    }
     return () => { disposed = true; activeRequest.current?.abort(); sequence.current += 1; };
-  }, [load]);
+  }, [initialPage, load]);
   useEffect(() => {
     if (composing) dialogRef.current?.showModal();
     else dialogRef.current?.close();
@@ -110,6 +119,7 @@ export default function MessageWall({ userId, authReady, onRegister }: { userId?
         <button key={option.id} type="button" aria-pressed={sort === option.id} disabled={busy || loading}
           onClick={() => {
             if (sort === option.id) return;
+            sortChanged.current = true;
             setNotes([]);
             setCursor(null);
             setLoadError(false);

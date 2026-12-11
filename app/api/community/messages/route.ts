@@ -1,4 +1,5 @@
 import { getSessionUser, jsonError, requireSession } from "@/lib/auth";
+import { readMessageWallPage } from "@/lib/message-wall-data";
 import { assertSameOrigin, enforceRateLimit } from "@/lib/request-security";
 import { runtimeEnv } from "@/lib/runtime";
 
@@ -20,30 +21,8 @@ export async function GET(request: Request) {
     if (popular && cursor !== null && (!parts || !parts.every(Number.isSafeInteger) || parts[1] === 0)) {
       return Response.json({ error: "留言分页条件无效" }, { status: 400 });
     }
-    const [cursorReactions, cursorId] = parts ?? [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
-    const { results } = await database().prepare(`
-      WITH messages AS (
-        SELECT m.id, m.body, m.color, m.category, m.created_at AS createdAt,
-          substr(u.display_name, 1, 24) AS name, m.user_id = ? AS mine,
-          (SELECT COUNT(*) FROM wall_reactions r WHERE r.message_id = m.id) AS reactions,
-          EXISTS(SELECT 1 FROM wall_reactions r WHERE r.message_id = m.id AND r.user_id = ?) AS reacted
-        FROM wall_messages m JOIN users u ON u.id = m.user_id
-        WHERE m.id < ? AND m.admin_hidden = 0
-          AND NOT EXISTS(SELECT 1 FROM wall_reports r WHERE r.message_id = m.id AND r.user_id = ?)
-          AND (SELECT COUNT(*) FROM wall_reports r WHERE r.message_id = m.id AND r.reviewed = 0) < 3
-      )
-      SELECT * FROM messages
-      ${popular ? "WHERE (reactions, id) < (?, ?) ORDER BY reactions DESC, id DESC" : "ORDER BY id DESC"}
-      LIMIT 13
-    `).bind(viewerId, viewerId, before, viewerId, ...(popular ? [cursorReactions, cursorId] : []))
-      .all<{ id: number; reactions: number }>();
-    const items = results.slice(0, 12);
-    const last = results.length > 12 ? items[11] : null;
-    return Response.json({
-      items,
-      nextCursor: last?.id ?? null,
-      ...(popular ? { nextPage: last ? `${last.reactions}:${last.id}` : null } : {}),
-    }, { headers: { "cache-control": "no-store" } });
+    const page = await readMessageWallPage({ viewerId, before, popular, cursor: parts });
+    return Response.json(page, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     return jsonError(error);
   }

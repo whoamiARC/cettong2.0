@@ -83,15 +83,15 @@ test("homepage links to a standalone message wall", async () => {
   assert.match(wall, /点赞最多/);
 });
 
-test("mobile navigation exposes practice and vocabulary and groups reports under My with one active item", async () => {
-  const cases = [["/", "/"], ["/vocabulary", "/vocabulary?exam=CET-4"], ["/practice", "/practice?exam=CET-4"], ["/materials", "/materials"], ["/review", "/review"], ["/me", "/me"], ["/summary", "/me"], ["/heatmap", "/me"], ["/favorites", "/me"]];
+test("mobile navigation exposes the message wall and marks one item active", async () => {
+  const cases = [["/", "/"], ["/vocabulary", "/vocabulary?exam=CET-4"], ["/practice", "/practice?exam=CET-4"], ["/materials", "/materials"], ["/review", "/review"], ["/message-wall", "/message-wall"], ["/me", "/me"], ["/summary", "/me"], ["/heatmap", "/me"], ["/favorites", "/me"]];
   for (const [path, activeHref] of cases) {
     const html = await (await render(path)).text();
     const nav = html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)?.[0];
     assert.ok(nav, path);
     const links = [...nav.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
-    assert.deepEqual(links.map((link) => link[1].match(/href="([^"]+)"/)[1]), ["/", "/practice?exam=CET-4", "/vocabulary?exam=CET-4", "/materials", "/review", "/me"], path);
-    assert.deepEqual(links.map((link) => link[2].replace(/<[^>]+>/g, "").slice(-2)), ["学习", "刷题", "背词", "资料", "复习", "我的"], path);
+    assert.deepEqual(links.map((link) => link[1].match(/href="([^"]+)"/)[1]), ["/", "/practice?exam=CET-4", "/vocabulary?exam=CET-4", "/materials", "/review", "/message-wall", "/me"], path);
+    assert.deepEqual(links.map((link) => link[2].replace(/<span\b[^>]*>.*?<\/span>/g, "")), ["学习", "刷题", "背词", "资料", "复习", "留言墙", "我的"], path);
     const active = links.filter((link) => link[1].includes('aria-current="page"'));
     assert.equal(active.length, 1, path);
     assert.ok(active[0][1].includes(`href="${activeHref}"`), path);
@@ -120,12 +120,12 @@ test("My exposes reports and collections without forcing login, and reports lead
   }
 });
 
-test("mobile bar has six readable items and shared safe-area offsets", async () => {
+test("mobile bar has seven readable items and shared safe-area offsets", async () => {
   const css = (await readFile(new URL("../app/premium.css", import.meta.url), "utf8")).replace(/\s+/g, "");
-  assert.match(css, /\.premium-shell\.mobile-nav\{display:grid;grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.premium-shell\.mobile-nav\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
   assert.match(css, /bottom:calc\(var\(--mobile-nav-height\)\+env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /padding-bottom:calc\(var\(--mobile-nav-height\)\+30px\+env\(safe-area-inset-bottom\)\)/);
-  assert.match(css, /font-size:\.875rem/);
+  assert.match(css, /font-size:clamp\(\.75rem,3\.6vw,\.875rem\)/);
 });
 
 test("the exam pack replaces appreciation only on its Shanghai campaign day", async (t) => {
@@ -700,7 +700,7 @@ test("daily practice only uses AI-original questions and never opens past-paper 
   assert.match(expandedPractice, /ai-original-2026-08-v2/);
   assert.match(volume3Practice, /ai-original-2026-08-v3/);
   assert.match(practicePage, /view="practice"/);
-  assert.match(page, /export default function Home\(\{ view: initialView = "home" \}/);
+  assert.match(page, /export default function Home\(\{ view: initialView = "home", initialWall \}/);
   assert.match(page, /href="\/materials"[\s\S]*真题资料[\s\S]*href="\/practice"[\s\S]*每日刷题/);
   assert.match(apiRoute, /like\(questionSets\.id, "ai-%"\)/);
   assert.match(apiRoute, /notInArray\(questions\.id, previousAnswers\)/);
