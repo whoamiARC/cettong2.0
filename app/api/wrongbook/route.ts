@@ -33,10 +33,10 @@ export async function GET(request: Request) {
       nextReviewAt: wordProgress.nextReviewAt,
     }).from(wordProgress).innerJoin(vocabulary, eq(wordProgress.wordId, vocabulary.id))
       .where(and(eq(wordProgress.userId, user.id), gt(wordProgress.wrongCount, 0))).orderBy(asc(wordProgress.nextReviewAt)).limit(200);
-    const items = rows.map((row) => {
+    const items = rows.flatMap((row) => {
       const question = findApprovedAiQuestion(row.questionId);
-      if (!question) return row;
-      return { ...row, stem: question.stem, answer: question.answer, explanation: question.explanation, setTitle: question.setTitle };
+      if (!question) return [];
+      return [{ ...row, stem: question.stem, answer: question.answer, explanation: question.explanation, setTitle: question.setTitle }];
     });
     return Response.json({ items, words });
   } catch (error) {

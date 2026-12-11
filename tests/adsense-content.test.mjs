@@ -43,9 +43,10 @@ test("homepage and study tools visibly link to the guides", async () => {
   }
 });
 
-test("sitemap includes every public learning guide and the materials page", async () => {
+test("sitemap includes every public learning guide and excludes the retired archive", async () => {
   const sitemap = await readFile(new URL("../public/sitemap.xml", import.meta.url), "utf8");
-  for (const path of ["/materials", "/learn", "/learn/reading", "/learn/listening", "/learn/vocabulary"]) {
+  assert.ok(!sitemap.includes("/materials"));
+  for (const path of ["/learn", "/learn/reading", "/learn/listening", "/learn/vocabulary"]) {
     assert.ok(sitemap.includes(`<loc>https://www.cettong.com${path}</loc>`), path);
   }
 });

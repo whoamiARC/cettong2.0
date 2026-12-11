@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/media-has-caption -- 每道听力题在播放器下方提供可访问的完整逐字稿 */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { chinaDateKey as todayKey } from "@/lib/date";
 import { studyStorage as localStorage } from "@/lib/study-storage";
@@ -10,12 +10,9 @@ import MyLearning from "./my-learning";
 import { examPackStart, examPackUrl, useExamPack } from "./exam-pack";
 import { AppreciationDialog } from "./community-actions";
 import { trackHomepageEvent } from "./use-homepage-stats";
-import MaterialAudioPlayer, { MaterialAudioDialog } from "./material-audio-player";
-import MaterialPdfDialog from "./material-pdf-dialog";
 import WordHistory from "./word-history";
 import WordBrowseNotice, { WordResumeButton } from "./word-browse-notice";
 import { browseWordIndex, readLocalWordHistory, recordStudiedWord } from "@/lib/word-history";
-import { isAudioMaterial } from "@/lib/material-audio";
 import { listeningMaterialKey } from "@/lib/listening-material";
 import { followingPracticeSetIndex, indexPracticeBank, preferredPracticeSetIndex } from "@/lib/practice-navigation";
 import { dueReviews, gradeAnswer, reviewTime, wordExam } from "@/lib/learning-state";
@@ -25,7 +22,6 @@ import { ACTIVE_WINDOW_MINUTES } from "@/lib/presence-cookie";
 import type { WallSnapshot } from "@/lib/message-wall-data";
 import { useWallReadAhead, type WallRead } from "./message-wall-client";
 import MessageWall from "./message-wall";
-import { EXAM_RIGHTS } from "@/lib/site";
 import { productRoutes, productViewForPath, type ProductView } from "@/lib/product-navigation";
 
 const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
@@ -38,11 +34,6 @@ type Exam = "CET-4" | "CET-6";
 type WordMode = "sequential" | "random";
 type Word = { id: string; word: string; phonetic: string; meaning: string; exam?: Exam };
 type WordStats = { known: number; again: number };
-type MaterialRecord = { id: string; exam: Exam; category: string; title: string; year: number | null; format: string; previewPath: string | null; sizeBytes: number; questionCount: number; status: string };
-type MaterialView = MaterialRecord & { tag?: string; meta?: string; preview?: string; featured?: boolean };
-type ExamPaperBundleFile = { id: string; materialId?: string | null; title: string; format: string; sizeBytes: number; localUrl: string; sourceSetNumber?: number; supplemental?: boolean; combined?: boolean; sections?: PracticeSection[] };
-type ExamPaperBundle = { id: string; exam: Exam; year: number; month: number; setNumber: number | null; label: string; questionFiles: ExamPaperBundleFile[]; audioFiles: ExamPaperBundleFile[]; answerFiles: ExamPaperBundleFile[]; supplementalAnswerFiles: ExamPaperBundleFile[]; answerStatus: "complete" | "supplemental" | "missing"; answerLabel: string; answerNote: string; fileCount: number; completeness: number; listeningStatus: "independent" | "shared" | "session" | "missing"; listeningLabel: string; listeningNote: string; sharedFromSets: number[]; sharedAudioFiles: ExamPaperBundleFile[] };
-type ExamPaperBundleSummary = Pick<ExamPaperBundle, "id" | "exam" | "year" | "month" | "setNumber" | "label" | "answerStatus" | "answerLabel" | "fileCount" | "completeness" | "listeningStatus" | "listeningLabel"> & { questionFileCount: number; audioFileCount: number; hasCombinedQuestion: boolean };
 type ActivityMap = Record<string, number>;
 type DailyActivity = {
   questions: number;
@@ -57,7 +48,6 @@ type DailyActivity = {
   sections: Partial<Record<PracticeSection, number>>;
 };
 type ActivityDetailsMap = Record<string, DailyActivity>;
-type SourceImagePreview = { images: Array<{ src: string; alt: string }>; index: number };
 type WrongQuestionItem = { questionId: string; stem: string; answer: string; explanation: string; setTitle: string; exam: Exam; wrongCount: number; correctStreak?: number; nextReviewAt?: string | Date | number };
 type WrongWordItem = { wordId: string; word: string; phonetic: string; meaning: string; exam: Exam; wrongCount: number; mastery: number; nextReviewAt?: string | Date | number };
 type FavoriteKind = "question" | "material" | "word";
@@ -91,7 +81,6 @@ type AccountActionPayload = { error?: string; current: CurrentUser | null; setup
 
 const emptySectionCursors = (): Record<PracticeSection, number> => ({ listening: 0, cloze: 0, matching: 0, reading: 0, translation: 0, writing: 0 });
 const emptyPracticeSetCursors = (): PracticeSetCursors => ({ "CET-4": emptySectionCursors(), "CET-6": emptySectionCursors() });
-const MATERIALS_PER_PAGE = 24;
 
 const EMPTY_QUESTIONS: PracticeQuestion[] = [];
 const EMPTY_QUESTION: PracticeQuestion = {
@@ -105,22 +94,6 @@ const EMPTY_QUESTION: PracticeQuestion = {
   explanation: "题库加载完成后即可开始作答。",
   options: [],
 };
-
-const featured = [
-  { id: "cet-4-1639", exam: "CET-4", category: "真题", format: "PDF", year: 2025, sizeBytes: 0, questionCount: 7, status: "indexed", previewPath: "/previews/cet4-real-1.webp", tag: "最新真题", title: "2025.12 四级真题 · 第一套", meta: "真题原卷", preview: "/previews/cet4-real-1.webp", featured: true },
-  { id: "cet-6-423", exam: "CET-6", category: "真题", format: "PDF", year: 2025, sizeBytes: 0, questionCount: 8, status: "indexed", previewPath: "/previews/cet6-real-1.webp", tag: "最新真题", title: "2025.12 六级真题 · 第一套", meta: "真题原卷", preview: "/previews/cet6-real-1.webp", featured: true },
-] satisfies MaterialView[];
-
-const libraryFilters = [
-  { key: "recommend", label: "推荐" }, { key: "real", label: "历年真题", category: "真题" },
-  { key: "audio", label: "真题听力", format: "音频" },
-] as const;
-
-function formatBytes(bytes: number) {
-  if (!bytes) return "已入库";
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
 
 function displayPracticeText(value: string) {
   return value.replace(/AI\s*原创/g, "原创");
@@ -171,7 +144,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const [routeEntry, setRouteEntry] = useState(0);
 
   const questionBankRequired = view === "practice";
-  const showsLearnerCounts = view === "home" || view === "materials";
+  const showsLearnerCounts = view === "home";
   preload(accountStatusUrl, { as: "fetch", crossOrigin: "anonymous" });
   if (showsLearnerCounts) preload(communityStatsUrl, { as: "fetch", crossOrigin: "anonymous" });
   if (questionBankRequired) preload(practiceBankUrl, { as: "fetch", crossOrigin: "anonymous" });
@@ -187,7 +160,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const [revealed, setRevealed] = useState(false);
   const [passageOpen, setPassageOpen] = useState(true);
   const [passageExpanded, setPassageExpanded] = useState(false);
-  const [sourceImagePreview, setSourceImagePreview] = useState<SourceImagePreview | null>(null);
   const [questionDone, setQuestionDone] = useState(0);
   const [trialActive, setTrialActive] = useState(false);
   const [trialDone, setTrialDone] = useState(0);
@@ -230,7 +202,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const [wrongQuestionItems, setWrongQuestionItems] = useState<WrongQuestionItem[]>([]);
   const [wrongWordItems, setWrongWordItems] = useState<WrongWordItem[]>([]);
   const [collectionBook, setCollectionBook] = useState<"wrong" | "favorites">(view === "favorites" ? "favorites" : "wrong");
-  const [collectionCategory, setCollectionCategory] = useState<"questions" | "words" | "materials">("questions");
+  const [collectionCategory, setCollectionCategory] = useState<"questions" | "words">("questions");
   const [reviewFilter, setReviewFilter] = useState<"due" | "all">("due");
   const [reviewNow, setReviewNow] = useState(() => Date.now());
   const [activity, setActivity] = useState<ActivityMap>({});
@@ -270,27 +242,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const [learnerCounts, setLearnerCounts] = useState<{ activeLearners: number | null; registeredUsers: number | null; windowMinutes: number; stale?: boolean; measuredAt?: number }>({
     activeLearners: null, registeredUsers: null, windowMinutes: ACTIVE_WINDOW_MINUTES,
   });
-  const [preview, setPreview] = useState<MaterialView | null>(null);
   const [mobileLiteMode, setMobileLiteMode] = useState(false);
-  const [materials, setMaterials] = useState<MaterialRecord[]>([]);
-  const [materialTotal, setMaterialTotal] = useState(0);
-  const [materialLoading, setMaterialLoading] = useState(true);
-  const [materialError, setMaterialError] = useState("");
-  const [libraryFilter, setLibraryFilter] = useState<(typeof libraryFilters)[number]["key"]>("recommend");
-  const [libraryQuery, setLibraryQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [materialPage, setMaterialPage] = useState(1);
-  const [libraryMode, setLibraryMode] = useState<"papers" | "files">("papers");
-  const paperSummaryUrl = `/exam-paper-bundles/${exam.toLowerCase()}-summary.json`;
-  if (view === "materials" && libraryMode === "papers") preload(paperSummaryUrl, { as: "fetch", crossOrigin: "anonymous" });
-  const [paperBundles, setPaperBundles] = useState<ExamPaperBundleSummary[]>([]);
-  const [paperBundlesLoading, setPaperBundlesLoading] = useState(true);
-  const [paperBundlesError, setPaperBundlesError] = useState("");
-  const [paperBundlePreview, setPaperBundlePreview] = useState<ExamPaperBundle | null>(null);
-  const [bundlePdf, setBundlePdf] = useState<ExamPaperBundleFile | null>(null);
-  const [paperYear, setPaperYear] = useState<number | "all">("all");
-  const [paperMonth, setPaperMonth] = useState<number | "all">("all");
-  const [paperReload, setPaperReload] = useState(0);
   const [notice, setNotice] = useState("");
   const [listeningPlaying, setListeningPlaying] = useState(false);
   const [listeningLoading, setListeningLoading] = useState(false);
@@ -311,9 +263,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const wordStartedAt = useRef(0);
   const heatmapScrollRef = useRef<HTMLDivElement>(null);
   const appreciationDialogRef = useRef<HTMLDialogElement>(null);
-  const sourcePageStripRef = useRef<HTMLDivElement>(null);
-  const paperBundleDetailCacheRef = useRef(new Map<string, ExamPaperBundle>());
-  const paperBundleRequestRef = useRef<AbortController | null>(null);
   const listeningSequenceRef = useRef(0);
   const listeningAudioRef = useRef<HTMLAudioElement | null>(null);
   const wordAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -339,7 +288,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     document.title = productRoutes[next].title;
     navigationVersionRef.current += 1;
     wordFocusRequestRef.current?.abort();
-    paperBundleRequestRef.current?.abort();
     setView(next);
     setRouteEntry((entry) => entry + 1);
     setSelected(null);
@@ -349,8 +297,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     setFocusedWord(null);
     setWordFocusLoading(false);
     setWordFocusError("");
-    setPaperBundlePreview(null);
-    setBundlePdf(null);
     if (push) window.scrollTo(0, 0);
   }, [takeWall, wallViewerId]);
   const router = { push: (url: string) => {
@@ -416,32 +362,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const displayedWordIndex = wordBrowseIndex ?? wordIndex;
   const word = focusedWord ?? words[displayedWordIndex];
   const wordMeaningVisible = Boolean(word && revealedWordId === word.id);
-  const selectedFilter = libraryFilters.find((item) => item.key === libraryFilter) ?? libraryFilters[0];
-  const materialTotalPages = Math.max(1, Math.ceil(materialTotal / MATERIALS_PER_PAGE));
-  const materialPageNumbers = useMemo(() => {
-    const start = Math.max(1, Math.min(materialPage - 1, materialTotalPages - 2));
-    const end = Math.min(materialTotalPages, start + 2);
-    return Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index);
-  }, [materialPage, materialTotalPages]);
-  const libraryItems = useMemo<MaterialView[]>(() => {
-    const remote = materials.map((item) => ({ ...item, tag: item.category, meta: `${item.format} · ${formatBytes(item.sizeBytes)}` }));
-    if (libraryFilter !== "recommend" || debouncedQuery) return remote;
-    const pinned = new Map(featured.filter((item) => item.exam === exam).map((item) => [item.id, item]));
-    return remote.map((item) => pinned.has(item.id) ? { ...item, ...pinned.get(item.id) } : item);
-  }, [materials, libraryFilter, debouncedQuery, exam]);
-  const paperYears = useMemo(() => [...new Set(paperBundles
-    .filter((bundle) => paperMonth === "all" || bundle.month === paperMonth)
-    .map((bundle) => bundle.year))].sort((left, right) => right - left), [paperBundles, paperMonth]);
-  const paperMonths = useMemo(() => [...new Set(paperBundles
-    .filter((bundle) => paperYear === "all" || bundle.year === paperYear)
-    .map((bundle) => bundle.month))].sort((left, right) => left - right), [paperBundles, paperYear]);
-  const filteredPaperBundles = useMemo(() => paperBundles.filter((bundle) => (paperYear === "all" || bundle.year === paperYear) && (paperMonth === "all" || bundle.month === paperMonth)), [paperBundles, paperYear, paperMonth]);
-  const paperBundleFileCount = useMemo(() => paperBundles.reduce((total, bundle) => total + bundle.fileCount, 0), [paperBundles]);
-  const completePaperBundleCount = useMemo(() => paperBundles.filter((bundle) => bundle.completeness >= 2).length, [paperBundles]);
-  const allPaperYearCount = useMemo(() => new Set(paperBundles.map((bundle) => bundle.year)).size, [paperBundles]);
-  const latestPaperBundle = useMemo(() => [...paperBundles]
-    .filter((bundle) => bundle.setNumber !== null)
-    .sort((left, right) => right.year - left.year || right.month - left.month || (left.setNumber ?? 99) - (right.setNumber ?? 99))[0], [paperBundles]);
 
   const loadFocusedWord = useCallback((wordId: string) => {
     wordFocusRequestRef.current?.abort();
@@ -687,13 +607,12 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         if (Array.isArray(guestWords) && guestWords.length) savedWrongWords = [...new Map([...guestWords, ...(Array.isArray(savedWrongWords) ? savedWrongWords : [])].map((item) => [item.wordId, item])).values()];
       } catch { /* 游客数据损坏时忽略 */ }
     }
-    const localFavoriteRecords = savedFavoriteRecords.length ? savedFavoriteRecords : savedFavorites.map((id) => {
-      const savedQuestion = questionById(id);
-      const savedMaterial = featured.find((item) => item.id === id);
-      return savedQuestion
-        ? { targetId: id, targetType: "question" as const, title: savedQuestion.stem, subtitle: savedQuestion.setTitle, detail: savedQuestion.explanation }
-        : { targetId: id, targetType: "material" as const, title: savedMaterial?.title ?? "已收藏资料", subtitle: savedMaterial?.category ?? "资料", detail: savedMaterial?.meta ?? "打开资料库查看详情" };
-    });
+    const localFavoriteRecords = savedFavoriteRecords.length
+      ? savedFavoriteRecords.filter((item) => item.targetType === "word" || (item.targetType === "question" && item.targetId.startsWith("ai-")))
+      : savedFavorites.flatMap((id) => {
+          const question = questionById(id);
+          return id.startsWith("ai-") ? [{ targetId: id, targetType: "question" as const, title: question?.stem ?? "收藏题目", subtitle: question?.setTitle ?? "原创练习", detail: question?.explanation ?? "打开题目查看" }] : [];
+        });
     queueMicrotask(() => {
       if (cancelled) return;
       setCloudSyncing(shouldSync);
@@ -736,9 +655,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       setLifetimeWordTotal(Object.values(savedActivityDetails).reduce((total, detail) => total + Number(detail.words || 0), 0));
       setWordSessionFinished(saved.wordSessionFinished ?? false);
       setWrongCount(saved.wrongCount ?? 0);
-      setFavorites(savedFavorites);
+      setFavorites(localFavoriteRecords.map((item) => item.targetId));
       setFavoriteRecords(localFavoriteRecords);
-      setWrongQuestionItems(savedWrongQuestions);
+      setWrongQuestionItems(savedWrongQuestions.filter((item) => item.questionId.startsWith("ai-")));
       setWrongWordItems(savedWrongWords);
       setActivity(savedActivity);
       setActivityDetails(savedActivityDetails);
@@ -861,12 +780,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     return () => document.removeEventListener("selectionchange", captureSelectedWord);
   }, []);
 
-  useEffect(() => {
-    if (!sourceImagePreview) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setSourceImagePreview(null); };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [sourceImagePreview]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -926,63 +839,13 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   }, [exam, wordBankExam, wordBankLoading, wordBatchError, wordIndex, displayedWordIndex, wordBankTotal, wordMode, wordNextCursor, words.length, view, focusedWord]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(libraryQuery.trim()), 260);
-    return () => window.clearTimeout(timer);
-  }, [libraryQuery]);
-
-  useEffect(() => {
-    if (view !== "materials" || libraryMode !== "files") {
-      queueMicrotask(() => setMaterialLoading(false));
-      return;
-    }
-    const controller = new AbortController();
-    const params = new URLSearchParams({ exam, page: String(materialPage), pageSize: String(MATERIALS_PER_PAGE) });
-    if (selectedFilter && "category" in selectedFilter && selectedFilter.category) params.set("category", selectedFilter.category);
-    if (selectedFilter && "format" in selectedFilter && selectedFilter.format) params.set("format", selectedFilter.format);
-    if (debouncedQuery) params.set("q", debouncedQuery);
-    queueMicrotask(() => { if (!controller.signal.aborted) { setMaterialLoading(true); setMaterialError(""); } });
-    fetch(`/api/materials?${params}`, { signal: controller.signal })
-      .then(async (response) => { if (!response.ok) throw new Error("资料库暂时不可用"); return response.json<{ materials?: MaterialRecord[]; total?: number; page?: number }>(); })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setMaterials(data.materials ?? []);
-        setMaterialTotal(data.total ?? 0);
-        if (Number(data.page) > 0 && Number(data.page) !== materialPage) setMaterialPage(Number(data.page));
-      })
-      .catch((error) => { if (error?.name !== "AbortError") setMaterialError(error instanceof Error ? error.message : "资料加载失败"); })
-      .finally(() => { if (!controller.signal.aborted) setMaterialLoading(false); });
-    return () => controller.abort();
-  }, [exam, selectedFilter, debouncedQuery, materialPage, libraryMode, view]);
-
-  useEffect(() => {
-    if (view !== "materials" || libraryMode !== "papers") return;
-    const controller = new AbortController();
-    queueMicrotask(() => { if (!controller.signal.aborted) { setPaperBundlesLoading(true); setPaperBundlesError(""); } });
-    fetch(paperSummaryUrl, { signal: controller.signal })
-      .then(async (response) => { if (!response.ok) throw new Error("真题套装索引暂时不可用"); return response.json<{ bundles?: ExamPaperBundleSummary[] }>(); })
-      .then((data) => { if (!controller.signal.aborted) setPaperBundles(data.bundles ?? []); })
-      .catch((error) => { if (error?.name !== "AbortError") setPaperBundlesError(error instanceof Error ? error.message : "真题套装加载失败"); })
-      .finally(() => { if (!controller.signal.aborted) setPaperBundlesLoading(false); });
-    return () => controller.abort();
-  }, [paperSummaryUrl, libraryMode, paperReload, view]);
-
-  useEffect(() => {
     let cancelled = false;
     queueMicrotask(() => {
     if (cancelled) return;
     const params = new URLSearchParams(window.location.search);
     const category = params.get("category");
     if (view === "review" || view === "favorites") {
-      setCollectionCategory(category === "words" || category === "materials" ? category : "questions");
-    }
-    if (view === "materials") {
-      const search = params.get("search")?.trim() ?? "";
-      const filter = libraryFilters.find((item) => item.key === params.get("filter"));
-      setLibraryMode(search || filter ? "files" : "papers");
-      setLibraryQuery(search);
-      setDebouncedQuery(search);
-      setLibraryFilter(filter?.key ?? "recommend");
-      setMaterialPage(1);
+      setCollectionCategory(category === "words" ? category : "questions");
     }
     if (view === "heatmap") {
       const date = params.get("date");
@@ -1290,77 +1153,15 @@ export default function Home({ view: initialView = "home", initialWall }: { view
 
   function changeExam(nextExam: Exam) {
     navigationVersionRef.current += 1;
-    paperBundleRequestRef.current?.abort();
     closeFocusedWord();
     setTrialActive(false); setEntryError(""); questionSubmittedRef.current = false;
     setExam(nextExam);
-    setMaterialPage(1);
-    setPaperYear("all");
-    setPaperMonth("all");
-    setPaperBundlePreview(null);
     setQuestionIndex(0);
     setSectionComplete(false);
     setQuestionSessionFinished(false);
     setSelected(null);
     setWrittenAnswer("");
     setRevealed(false);
-  }
-
-  function changeMaterialPage(nextPage: number) {
-    const page = Math.min(materialTotalPages, Math.max(1, nextPage));
-    if (page === materialPage) return;
-    setMaterialPage(page);
-    window.setTimeout(() => document.querySelector("#library")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-  }
-
-  function selectPaperYear(nextYear: number | "all") {
-    setPaperYear(nextYear);
-    if (nextYear !== "all" && paperMonth !== "all" && !paperBundles.some((bundle) => bundle.year === nextYear && bundle.month === paperMonth)) setPaperMonth("all");
-  }
-
-  function selectPaperMonth(nextMonth: number | "all") {
-    setPaperMonth(nextMonth);
-    if (nextMonth !== "all" && paperYear !== "all" && !paperBundles.some((bundle) => bundle.year === paperYear && bundle.month === nextMonth)) setPaperYear("all");
-  }
-
-  function focusLatestPaper() {
-    setLibraryMode("papers");
-    if (latestPaperBundle) {
-      setPaperYear(latestPaperBundle.year);
-      setPaperMonth(latestPaperBundle.month);
-    }
-    window.requestAnimationFrame(() => document.querySelector("#paper-results")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }
-
-  async function openPaperBundle(bundle: ExamPaperBundleSummary) {
-    paperBundleRequestRef.current?.abort();
-    const cached = paperBundleDetailCacheRef.current.get(bundle.id);
-    if (cached) { setPaperBundlePreview(cached); return; }
-    const controller = new AbortController();
-    paperBundleRequestRef.current = controller;
-    toast("正在打开这套真题……");
-    try {
-      let details: ExamPaperBundle | undefined;
-      if (process.env.NODE_ENV === "production") {
-        const response = await fetch(`/exam-paper-bundles/details/${encodeURIComponent(bundle.id)}.json`, { signal: controller.signal });
-        if (response.ok && response.headers.get("content-type")?.includes("application/json")) details = await response.json() as ExamPaperBundle;
-      }
-      if (!details) {
-        const response = await fetch(`/exam-paper-bundles/${bundle.exam.toLowerCase()}.json`, { signal: controller.signal });
-        if (!response.ok) throw new Error("真题详情暂时不可用");
-        const data = await response.json() as { bundles?: ExamPaperBundle[] };
-        for (const item of data.bundles ?? []) paperBundleDetailCacheRef.current.set(item.id, item);
-        details = paperBundleDetailCacheRef.current.get(bundle.id);
-      }
-      if (!details) throw new Error("这套真题正在重新整理");
-      if (controller.signal.aborted) return;
-      paperBundleDetailCacheRef.current.set(bundle.id, details);
-      setPaperBundlePreview(details);
-    } catch (error) {
-      if (!controller.signal.aborted) toast(error instanceof Error ? error.message : "真题详情暂时不可用");
-    } finally {
-      if (paperBundleRequestRef.current === controller) paperBundleRequestRef.current = null;
-    }
   }
 
   function changePracticeSection(nextSection: PracticeSection) {
@@ -1569,7 +1370,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     scroller.scrollBy({ left: direction * Math.max(220, Math.round(scroller.clientWidth * 0.82)), behavior: "smooth" });
   }
 
-  function openCollection(book: "wrong" | "favorites", category: "questions" | "words" | "materials" = "questions") {
+  function openCollection(book: "wrong" | "favorites", category: "questions" | "words" = "questions") {
     const targetView = book === "wrong" ? "review" : "favorites";
     if (view !== targetView) {
       router.push(`/${targetView}?category=${category}`);
@@ -1823,12 +1624,11 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     const active = !favorites.includes(id);
     const savedQuestion = targetType === "question" ? questionById(id) : null;
     const savedWord = targetType === "word" ? (focusedWord?.id === id ? focusedWord : words.find((item) => item.id === id)) : null;
-    const savedMaterial = targetType === "material" ? [...materials, ...featured].find((item) => item.id === id) : null;
     const record: FavoriteRecord = override ?? (savedQuestion
       ? { targetId: id, targetType, title: savedQuestion.stem, subtitle: savedQuestion.setTitle, detail: savedQuestion.explanation }
       : savedWord
         ? { targetId: id, targetType, title: savedWord.word, subtitle: savedWord.phonetic, detail: savedWord.meaning }
-        : { targetId: id, targetType, title: savedMaterial?.title ?? "已收藏资料", subtitle: savedMaterial?.category ?? "资料", detail: savedMaterial?.format ?? "打开资料库查看" });
+        : { targetId: id, targetType, title: id, subtitle: "", detail: "" });
     setFavorites((items) => active ? [...items, id] : items.filter((item) => item !== id));
     setFavoriteRecords((items) => {
       if (!active) return items.filter((item) => !(item.targetId === id && item.targetType === targetType));
@@ -1843,38 +1643,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     const normalized = selectedQuestionWord.toLowerCase();
     const id = `selected-word:${exam}:${normalized}`;
     toggleFavorite(id, "word", { targetId: id, targetType: "word", title: selectedQuestionWord, subtitle: `选自 ${displayPracticeText(question.setTitle)}`, detail: `刷题时从「${question.section}」中收藏，建议结合原句复习。` });
-  }
-
-  function openFullMaterial(item: MaterialView) {
-    if (isAudioMaterial(item)) { setPreview(item); return; }
-    if (!auth.current) {
-      setPreview(null);
-      openRegistrationAuth();
-      toast("注册免费账号后即可下载完整资料");
-      return;
-    }
-    const anchor = document.createElement("a");
-    anchor.href = `/api/materials/${encodeURIComponent(item.id)}/download?download=1`;
-    anchor.download = item.title;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  }
-
-  function requestFreeAccountForMaterial() {
-    setPreview(null);
-    setPaperBundlePreview(null);
-    openRegistrationAuth();
-  }
-
-  function materialDownloadUrl(file: Pick<ExamPaperBundleFile, "id" | "materialId">) {
-    return `/api/materials/${encodeURIComponent(file.materialId ?? file.id)}/download`;
-  }
-
-  function previewBundlePdf(event: ReactMouseEvent<HTMLAnchorElement>, file: ExamPaperBundleFile) {
-    if (file.format !== "PDF" || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    event.preventDefault();
-    setBundlePdf(file);
   }
 
   function openAppreciation() {
@@ -1990,19 +1758,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const visibleReviewWords = reviewFilter === "due" ? dueWordItems : wrongWordItems.slice().sort((a, b) => reviewTime(a.nextReviewAt) - reviewTime(b.nextReviewAt));
   const favoriteQuestionRecords = favoriteRecords.filter((item) => item.targetType === "question");
   const favoriteWordRecords = favoriteRecords.filter((item) => item.targetType === "word");
-  const favoriteMaterialRecords = favoriteRecords.filter((item) => item.targetType === "material");
 
   const passageParagraphs = question.context?.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean) ?? [];
 
-  const sourcePreviewImage = sourceImagePreview?.images[sourceImagePreview.index];
-  const paperBundleAnswerFiles = paperBundlePreview
-    ? [...paperBundlePreview.answerFiles, ...paperBundlePreview.supplementalAnswerFiles]
-    : [];
-  const paperBundleAudioFiles = paperBundlePreview
-    ? paperBundlePreview.listeningStatus === "independent"
-      ? paperBundlePreview.audioFiles
-      : paperBundlePreview.sharedAudioFiles
-    : [];
 
   return (
     <div className="site-shell premium-shell">
@@ -2011,7 +1769,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         <a className="brand" href="/"><span>通</span><b>CET通</b><small>STUDY</small></a>
         <nav>
           <a className={view === "home" ? "active" : ""} href="/"><i>⌂</i>学习首页</a>
-          <a className={view === "materials" ? "active" : ""} href="/materials"><i>▤</i>真题资料</a>
           <a className={view === "practice" ? "active" : ""} href="/practice"><i>⌁</i>每日刷题</a>
           <a className={view === "vocabulary" ? "active" : ""} href="/vocabulary"><i>Aa</i>单词计划</a>
           <a className={view === "review" ? "active" : ""} href="/review"><i>↺</i>错题复习<em>{reviewTotal}</em></a>
@@ -2023,10 +1780,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         </nav>
         <div className="rail-community">
           {packActive ? <a className="rail-support" href={examPackUrl} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span><b>考前速通包</b><strong aria-hidden="true">→</strong></a> : <button className="rail-support" type="button" aria-haspopup="dialog" aria-controls="wechat-appreciation-dialog" onClick={openAppreciation}><span aria-hidden="true">♡</span><b>赞赏 CET通</b><strong aria-hidden="true">↗</strong></button>}
-        </div>
-        <div className="rail-card">
-          <span>FREE</span><h3>全部资料免费</h3><p>历年真题原卷、听力和已收录的答案解析免费开放。</p><b>0元<small> · 注册即可下载</small></b>
-          <button onClick={() => auth.current ? router.push("/materials") : openRegistrationAuth()}>{auth.current ? "去找资料" : "免费注册"}</button>
         </div>
       </aside>
 
@@ -2057,7 +1810,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}
         {entryError ? <section className="entry-error" role="alert"><p>{entryError}</p><a href="/review">返回错题本</a><a href="/practice">继续日常练习</a></section> : null}
         {!trialActive ? <header className="practice-heading" id="today">
-          <div><p className="study-kicker">{exam} / PRACTICE STUDIO</p><h1>专项练习</h1><p>原创题 · 依照考试题型编写，非官方真题</p></div>
+          <div><p className="study-kicker">{exam} / PRACTICE STUDIO</p><h1>专项练习</h1><p>本站原创 · 按四六级题型编写</p></div>
           <div className="practice-status"><span>今日已完成 <b>{questionDone}</b> / {targets.questions} 题</span><button onClick={() => changePracticeSection(practiceSection)}>练仿真原创 ↗</button><button onClick={() => { setDraftTargets(targets); setPlanOpen(true); }}>调整计划</button></div>
         </header> : null}
 
@@ -2086,9 +1839,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
               <div className="question-complete-stats"><span><b>{examQuestions.length}</b><small>本组题数</small></span><span><b>{questionDone}</b><small>今日已刷</small></span><span><b>{Math.max(0, targets.questions - questionDone)}</b><small>距目标还差</small></span></div>
               <div className="next-training-title"><span>接下来还能练什么</span><small>系统只会安排尚未完成的原创新题</small></div>
               <div className="next-training-grid">{recommendedSections.slice(0, 3).map((item, index) => { const targetSets = getPracticeSets(exam, item.key); const targetIndex = nextSetIndexFor(item.key); const targetTitle = targetIndex === null ? undefined : targetSets[targetIndex]?.title; return <button key={item.key} onClick={() => continueWithSection(item.key)}><i>{item.icon}</i><span><small>{index === 0 ? "智能推荐 · 新题" : "继续拓展 · 新题"}</small><b>{item.label}</b><em>{targetTitle ? displayPracticeText(targetTitle) : item.hint} · 今日 {sectionDone[item.key]} 题</em></span><strong>→</strong></button>; })}</div>
-              <div className="question-complete-actions">{questionSessionFinished ? (nextPracticeSet || recommendedSections.length ? <button className="primary-complete" onClick={extendQuestionSession}>再加练 5 题 · 换原创题 →</button> : <span className="practice-pool-finished">本批原创题已完成 · 新题入库前不会重复</span>) : questionGoalReached ? <><button className="primary-complete" onClick={finishQuestionSession}>Finish · 完成今日刷题</button><button onClick={extendQuestionSession}>再加练 5 题 · 不重复</button></> : <>{nextPracticeSet ? <button className="primary-complete" onClick={startNextPracticeSet}>下一组原创新题 →</button> : recommendedSections[0] ? <button className="primary-complete" onClick={() => continueWithSection(recommendedSections[0].key)}>换个推荐题型 →</button> : null}<button onClick={finishQuestionSession}>今天先到这里</button></>}<a className="source-pool-action" href="/materials">查看历年真题资料</a></div>
+              <div className="question-complete-actions">{questionSessionFinished ? (nextPracticeSet || recommendedSections.length ? <button className="primary-complete" onClick={extendQuestionSession}>再加练 5 题 · 换原创题 →</button> : <span className="practice-pool-finished">本批原创题已完成 · 新题入库前不会重复</span>) : questionGoalReached ? <><button className="primary-complete" onClick={finishQuestionSession}>Finish · 完成今日刷题</button><button onClick={extendQuestionSession}>再加练 5 题 · 不重复</button></> : <>{nextPracticeSet ? <button className="primary-complete" onClick={startNextPracticeSet}>下一组原创新题 →</button> : recommendedSections[0] ? <button className="primary-complete" onClick={() => continueWithSection(recommendedSections[0].key)}>换个推荐题型 →</button> : null}<button onClick={finishQuestionSession}>今天先到这里</button></>}</div>
             </section> : <>
-            <div className="question-head"><div><span>本组第 {questionIndex + 1} / {examQuestions.length} 题</span><b>{displayPracticeText(question.setTitle)}</b></div><div className="question-tools"><a className="source-quick-access" href="/materials" title="查看历年真题资料">历年真题</a><button onClick={() => toggleFavorite(question.id, "question")}>{favorites.includes(question.id) ? "♥ 已收藏" : "♡ 收藏"}</button><span>原创题</span></div></div>
+            <div className="question-head"><div><span>本组第 {questionIndex + 1} / {examQuestions.length} 题</span><b>{displayPracticeText(question.setTitle)}</b></div><div className="question-tools"><button onClick={() => toggleFavorite(question.id, "question")}>{favorites.includes(question.id) ? "♥ 已收藏" : "♡ 收藏"}</button><span>原创题</span></div></div>
             <div className="question-body">
               <div className="question-progress" aria-label={`今日刷题进度 ${questionPercent}%`}><span style={{ width: `${questionPercent}%` }} /></div>
               <p className="question-number">QUESTION {String(questionIndex + 1).padStart(2, "0")}</p>
@@ -2097,10 +1850,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
               <div className={`practice-workspace ${question.context && ["reading", "matching", "cloze"].includes(question.sectionKey) ? "has-passage" : ""} ${passageExpanded ? "passage-expanded" : ""}`}>
               <div className="reading-column">
               {question.context && passageOpen && ["reading", "matching", "cloze"].includes(question.sectionKey) ? <button type="button" className="passage-size-toggle" aria-pressed={passageExpanded} onClick={() => setPassageExpanded((value) => !value)}>{passageExpanded ? "缩小原文 ↙" : "放大原文 ↗"}</button> : null}
-              {question.audioSrc ? <div className="listening-player"><div><span>🎧 已录制听力</span><b>{question.audioLabel}</b><small>点击播放时再加载音频，可暂停、拖动和调节音量</small></div><audio ref={attachListeningAudio} key={question.audioSrc} controls preload="none" src={question.audioSrc}>你的浏览器暂不支持音频播放。</audio></div> : question.sectionKey === "listening" && question.transcript ? <div className={`listening-player ai-listening-player ${listeningAudioUrl ? "audio-ready" : ""}`}><div className="ai-listening-copy"><span><i aria-hidden="true">♪</i>每日原创听力</span></div><div className="listening-player-actions"><button type="button" className={listeningPlaying ? "playing" : ""} onClick={playAiListening}><i aria-hidden="true">{listeningLoading ? "…" : listeningPlaying ? "■" : "▶"}</i><span>{listeningLoading ? "正在准备听力" : listeningPlaying ? "停止播放" : listeningAudioUrl ? "继续播放" : "播放听力"}</span></button><a href="/materials?filter=audio"><span>查看真题听力</span><i aria-hidden="true">→</i></a></div>{listeningAudioUrl ? <div className="mobile-listening-audio"><span>听力已准备好</span><audio ref={attachListeningAudio} controls preload="metadata" src={listeningAudioUrl} onPlay={() => setListeningPlaying(true)} onPause={() => setListeningPlaying(false)} onEnded={() => setListeningPlaying(false)} onError={() => { setListeningPlaying(false); toast("音频加载失败，请刷新后重试"); }}>你的浏览器暂不支持音频播放。</audio></div> : null}</div> : null}
+              {question.sectionKey === "listening" && question.transcript ? <div className={`listening-player ai-listening-player ${listeningAudioUrl ? "audio-ready" : ""}`}><div className="ai-listening-copy"><span><i aria-hidden="true">♪</i>每日原创听力</span></div><div className="listening-player-actions"><button type="button" className={listeningPlaying ? "playing" : ""} onClick={playAiListening}><i aria-hidden="true">{listeningLoading ? "…" : listeningPlaying ? "■" : "▶"}</i><span>{listeningLoading ? "正在准备听力" : listeningPlaying ? "停止播放" : listeningAudioUrl ? "继续播放" : "播放听力"}</span></button></div>{listeningAudioUrl ? <div className="mobile-listening-audio"><span>听力已准备好</span><audio ref={attachListeningAudio} controls preload="metadata" src={listeningAudioUrl} onPlay={() => setListeningPlaying(true)} onPause={() => setListeningPlaying(false)} onEnded={() => setListeningPlaying(false)} onError={() => { setListeningPlaying(false); toast("音频加载失败，请刷新后重试"); }}>你的浏览器暂不支持音频播放。</audio></div> : null}</div> : null}
               {question.context ? <details className={`passage-panel ${question.sectionKey === "matching" ? "matching-passage" : ""}`} open={passageOpen} onToggle={(event) => setPassageOpen(event.currentTarget.open)}><summary><div><span>阅读材料</span><b>{question.sectionKey === "matching" ? "段落匹配" : question.sectionKey === "cloze" ? "选词填空" : question.sectionKey === "translation" ? "待译原文" : "仔细阅读"}</b></div><small>{passageOpen ? "阅读后选择最佳答案" : "点击展开完整原文"}</small><i>{passageOpen ? "收起" : "展开"}</i></summary><div className="passage-scroll">{passageParagraphs.map((paragraph, index) => { const match = paragraph.match(/^([A-Z])\)\s*([\s\S]*)$/); return match ? <p className="passage-paragraph" key={`${match[1]}-${index}`}><b>{match[1]}</b><span>{match[2]}</span></p> : index === 0 && question.sectionKey === "matching" ? <h3 key={paragraph}>{paragraph}</h3> : <p key={`${index}-${paragraph.slice(0, 20)}`}>{paragraph}</p>; })}</div><footer><span>{question.sectionKey === "matching" ? "建议先读题干，再按关键词定位段落" : "仔细阅读原文，答案可从文中推断"}</span><button onClick={(event) => { event.preventDefault(); document.querySelector(`#question-stem-${question.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>去做题 ↓</button></footer></details> : null}
               {question.transcript ? <details className="transcript-panel"><summary><span>查看听力原文</span><small>建议完成作答后再展开</small></summary><p>{question.transcript}</p></details> : null}
-              {question.sourceImages?.length ? <details className="source-pages"><summary><span>核对原卷扫描页</span><small>{question.sourceImages.length} 页 · 左右滑动浏览，点击单页可看完整大图</small></summary><div ref={sourcePageStripRef} className="source-page-strip" role="region" aria-label="原卷扫描页，可左右滑动">{question.sourceImages.map((image, index) => <button type="button" key={image.src} onClick={() => setSourceImagePreview({ images: question.sourceImages ?? [], index })}><img src={image.src} alt={image.alt} loading="lazy" decoding="async" draggable={false} /><span>原卷第 {index + 1} 页</span><small>点开大图核对</small></button>)}</div><footer><span>完整可读原文已录入上方阅读框；这里保留原卷用于核对版面。</span><div className="horizontal-scroll-controls"><button type="button" aria-label="查看上一张原卷" onClick={() => nudgeHorizontal(sourcePageStripRef.current, -1)}>←</button><small>左右滑动</small><button type="button" aria-label="查看下一张原卷" onClick={() => nudgeHorizontal(sourcePageStripRef.current, 1)}>→</button></div></footer></details> : null}
               </div>
               <div className="answer-column">
               <h2 id={`question-stem-${question.id}`}>{questionBank.length ? question.stem : questionBankError || question.stem}</h2>
@@ -2164,8 +1916,8 @@ export default function Home({ view: initialView = "home", initialWall }: { view
 
         {view === "review" || view === "favorites" ?
         <section className="collections-section" id="review">
-          <div className="collections-head"><div><span>MY STUDY BOOKS · 学习本</span><h2>{collectionBook === "wrong" ? "错题本" : "收藏本"}</h2><p>{collectionBook === "wrong" ? "查看答错的题目和不熟悉的单词。" : "查看你收藏的题目、单词和资料。"}</p></div><div className="collection-book-switch"><button className={collectionBook === "wrong" ? "active" : ""} onClick={() => openCollection("wrong", collectionCategory === "materials" ? "questions" : collectionCategory)}><span>↺</span><b>错题本</b><small>{reviewTotal} 项</small></button><button className={collectionBook === "favorites" ? "active" : ""} onClick={() => openCollection("favorites", collectionCategory)}><span>♥</span><b>收藏本</b><small>{favorites.length} 项</small></button></div></div>
-          <div className="collection-tabs" role="tablist" aria-label={collectionBook === "wrong" ? "错题本分类" : "收藏本分类"}><button className={collectionCategory === "questions" ? "active" : ""} onClick={() => setCollectionCategory("questions")}>题目 <b>{collectionBook === "wrong" ? wrongQuestionItems.length : favoriteQuestionRecords.length}</b></button><button className={collectionCategory === "words" ? "active" : ""} onClick={() => setCollectionCategory("words")}>词汇 <b>{collectionBook === "wrong" ? wrongWordItems.length : favoriteWordRecords.length}</b></button>{collectionBook === "favorites" ? <button className={collectionCategory === "materials" ? "active" : ""} onClick={() => setCollectionCategory("materials")}>资料 <b>{favoriteMaterialRecords.length}</b></button> : null}</div>
+          <div className="collections-head"><div><span>MY STUDY BOOKS · 学习本</span><h2>{collectionBook === "wrong" ? "错题本" : "收藏本"}</h2><p>{collectionBook === "wrong" ? "查看答错的题目和不熟悉的单词。" : "查看你收藏的题目和单词。"}</p></div><div className="collection-book-switch"><button className={collectionBook === "wrong" ? "active" : ""} onClick={() => openCollection("wrong", collectionCategory)}><span>↺</span><b>错题本</b><small>{reviewTotal} 项</small></button><button className={collectionBook === "favorites" ? "active" : ""} onClick={() => openCollection("favorites", collectionCategory)}><span>♥</span><b>收藏本</b><small>{favorites.length} 项</small></button></div></div>
+          <div className="collection-tabs" role="tablist" aria-label={collectionBook === "wrong" ? "错题本分类" : "收藏本分类"}><button className={collectionCategory === "questions" ? "active" : ""} onClick={() => setCollectionCategory("questions")}>题目 <b>{collectionBook === "wrong" ? wrongQuestionItems.length : favoriteQuestionRecords.length}</b></button><button className={collectionCategory === "words" ? "active" : ""} onClick={() => setCollectionCategory("words")}>词汇 <b>{collectionBook === "wrong" ? wrongWordItems.length : favoriteWordRecords.length}</b></button></div>
           <div className="collection-content">
             {collectionBook === "wrong" ? <div className="review-filter" aria-label="复习安排"><button aria-pressed={reviewFilter === "due"} onClick={() => setReviewFilter("due")}>到期复习 <b>{reviewTotal}</b></button><button aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>全部记录 <b>{wrongQuestionItems.length + wrongWordItems.length}</b></button><span>先回忆，再展开答案。</span></div> : null}
             {collectionBook === "wrong" && collectionCategory === "questions" ? visibleReviewQuestions.length ? <div className="collection-card-grid">{visibleReviewQuestions.map((item) => <article className="saved-question-card" key={item.questionId}>
@@ -2180,7 +1932,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
               <details className="review-answer"><summary>查看释义</summary><p>{item.meaning}</p></details><div className="word-mastery"><i><b style={{ width: `${item.mastery}%` }} /></i><span>复习进度 {item.mastery}%</span></div>
               <footer><button onClick={() => toggleFavorite(item.wordId, "word", { targetId:item.wordId, targetType:"word", title:item.word, subtitle:item.phonetic, detail:item.meaning })}>{favorites.includes(item.wordId) ? "♥ 已收藏" : "♡ 收藏单词"}</button><button onClick={() => reviewSavedWord(item)}>现在复习 →</button></footer>
             </article>)}</div> : <div className="collection-empty"><span>✓</span><h3>{wrongWordItems.length ? "今天到期的单词已复习完" : "暂无错词"}</h3><p>{wrongWordItems.length ? "你的错词仍保存在全部记录里，下一次再巩固。" : "背词时选择“还不熟”，这里会为你安排复习。"}</p>{wrongWordItems.length ? <button onClick={() => setReviewFilter("all")}>查看全部记录</button> : <a href="/vocabulary">开始背词 →</a>}</div> : null}
-            {collectionBook === "favorites" ? ((collectionCategory === "questions" ? favoriteQuestionRecords : collectionCategory === "words" ? favoriteWordRecords : favoriteMaterialRecords).length ? <div className={`collection-card-grid ${collectionCategory === "words" ? "word-collection-grid" : ""}`}>{(collectionCategory === "questions" ? favoriteQuestionRecords : collectionCategory === "words" ? favoriteWordRecords : favoriteMaterialRecords).map((item) => <article className={`favorite-record-card ${item.targetType}`} key={`${item.targetType}-${item.targetId}`}><header><span>{item.targetType === "question" ? "收藏题目" : item.targetType === "word" ? "收藏单词" : "收藏资料"}</span><button aria-label="取消收藏" onClick={() => toggleFavorite(item.targetId, item.targetType)}>♥</button></header><h3>{item.title}</h3><em>{item.targetType === "material" ? item.subtitle : displayPracticeText(item.subtitle)}</em><p>{item.detail}</p><footer><button onClick={() => item.targetType === "question" ? openSavedQuestion(item.targetId) : item.targetType === "word" ? reviewSavedWord(item) : router.push(`/materials?search=${encodeURIComponent(item.title)}`)}>{item.targetType === "question" ? "去刷这题 →" : item.targetType === "word" ? "复习单词 →" : "打开资料 →"}</button></footer></article>)}</div> : <div className="collection-empty"><span>♡</span><h3>暂无收藏内容</h3><p>{collectionCategory === "questions" ? "刷题时点击题目右上角的收藏按钮。" : collectionCategory === "words" ? "背词时点击“收藏单词”。" : "在资料卡上点击爱心即可收藏。"}</p><button onClick={() => router.push(collectionCategory === "words" ? "/vocabulary" : collectionCategory === "materials" ? "/materials" : "/practice")}>{collectionCategory === "words" ? "去背词" : collectionCategory === "materials" ? "去看资料" : "去刷题"}</button></div>) : null}
+            {collectionBook === "favorites" ? ((collectionCategory === "questions" ? favoriteQuestionRecords : favoriteWordRecords).length ? <div className={`collection-card-grid ${collectionCategory === "words" ? "word-collection-grid" : ""}`}>{(collectionCategory === "questions" ? favoriteQuestionRecords : favoriteWordRecords).map((item) => <article className={`favorite-record-card ${item.targetType}`} key={`${item.targetType}-${item.targetId}`}><header><span>{item.targetType === "question" ? "收藏题目" : "收藏单词"}</span><button aria-label="取消收藏" onClick={() => toggleFavorite(item.targetId, item.targetType)}>♥</button></header><h3>{item.title}</h3><em>{displayPracticeText(item.subtitle)}</em><p>{item.detail}</p><footer><button onClick={() => item.targetType === "question" ? openSavedQuestion(item.targetId) : reviewSavedWord(item)}>{item.targetType === "question" ? "去刷这题 →" : "复习单词 →"}</button></footer></article>)}</div> : <div className="collection-empty"><span>♡</span><h3>暂无收藏内容</h3><p>{collectionCategory === "questions" ? "刷题时点击题目右上角的收藏按钮。" : "背词时点击“收藏单词”。"}</p><button onClick={() => router.push(collectionCategory === "words" ? "/vocabulary" : "/practice")}>{collectionCategory === "words" ? "去背词" : "去刷题"}</button></div>) : null}
           </div>
         </section>
         : null}
@@ -2214,69 +1966,24 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         </section>
         </> : null}
 
-        {view === "materials" ?
-        <section className={`library ${libraryMode}`} id="library">
-          <section className="today-hero materials-hero" aria-labelledby="materials-hero-title">
-            <div className="hero-copy">
-              <span className="eyebrow">CET PAST PAPERS · {exam} · 1990—2026</span>
-              <h1 id="materials-hero-title">历年真题</h1>
-              <p>从最近一次考试开始，原卷和已收录的听力都按套整理好了。先摸清真实难度和出题方式，再去刷题，备考会更有方向。</p>
-              <div className="active-learners" aria-live="polite" title="按浏览器访客去重，包含未登录访客；不代表同时在线人数。"><i aria-hidden="true" /><span>当前活跃 <b>{learnerCounts.activeLearners ?? "—"}</b> 人</span><small>最近 {learnerCounts.windowMinutes} 分钟活跃访客</small></div>
-              <div className="hero-actions"><button disabled={paperBundlesLoading || !latestPaperBundle} onClick={focusLatestPaper}>{paperBundlesLoading ? "正在整理最近真题" : `打开 ${latestPaperBundle?.year ?? "最近"} 年 ${latestPaperBundle?.month ?? ""} 月真题`} <span>→</span></button><a href="/practice">进入每日刷题</a></div>
-            </div>
-            <div className="mission-panel materials-hero-panel">
-              <header><div><span>当前真题库</span><b>{exam === "CET-4" ? "四级" : "六级"}</b></div><small>{paperBundlesLoading ? "正在整理套题…" : `${allPaperYearCount} 个年份可选`}</small></header>
-              <button className="latest-paper-card" disabled={paperBundlesLoading || !latestPaperBundle} onClick={focusLatestPaper}><i>新</i><span><small>优先推荐 · 最近考试</small><b>{latestPaperBundle ? `${latestPaperBundle.year} 年 ${latestPaperBundle.month} 月真题` : "最近真题加载中"}</b><em>{latestPaperBundle ? `${latestPaperBundle.label} · ${latestPaperBundle.fileCount} 个关联文件` : "原卷、听力正在归组"}</em></span><strong>→</strong></button>
-              <div className="paper-overview-stats"><span><b>{paperBundlesLoading ? "—" : paperBundles.length}</b><small>真题套装</small></span><span><b>{paperBundlesLoading ? "—" : completePaperBundleCount}</b><small>完整配套</small></span><span><b>{paperBundlesLoading ? "—" : paperBundleFileCount}</b><small>关联文件</small></span></div>
-              <footer><span><small>每套都按考试场次归组</small><b>原卷 + 听力</b></span><span><small>收录范围</small><b>历年真题档案</b></span><span><small>练习方式</small><b>真题只查阅，不混入刷题</b></span></footer>
-            </div>
-          </section>
-          <aside className="material-access-banner unlocked"><div><span>免</span><p><b>全部真题资料免费开放</b><small>原卷、配套听力和已收录的答案解析免费开放，注册后即可查看或下载。</small></p></div>{auth.current ? <em>已登录 · 免费下载</em> : <button onClick={requestFreeAccountForMaterial}>免费注册后下载</button>}</aside>
-          <p className="listening-note">2026 年 6 月听力的收录情况请查看对应套卷。</p>
-          <div className="library-mode-switch" aria-label="选择资料浏览方式">
-            <button className={libraryMode === "papers" ? "active" : ""} onClick={() => setLibraryMode("papers")}><span>推荐</span><b>历年真题套装</b><small>按场次查看原卷、听力和答案解析</small></button>
-            <button className={libraryMode === "files" ? "active" : ""} onClick={() => setLibraryMode("files")}><span>完整</span><b>真题文件</b><small>按关键词找原卷、听力或答案解析</small></button>
-          </div>
-          <div className="paper-library">
-            <div className="section-head paper-section-head"><div><span>CHOOSE AN EXAM · 按场次查找</span><h2>选择考试时间和套数</h2><p>每套真题集中显示已收录的原卷和配套听力。</p></div><div className="library-metric"><b>{paperBundles.length}</b><span>个真题套装<br /><small>共归组 {paperBundleFileCount} 个配套文件</small></span></div></div>
-            <div className="paper-filter-group"><div className="paper-filter-label"><b>年份</b><small>{paperYears.length ? `${Math.min(...paperYears)}—${Math.max(...paperYears)} · 只列有真题的年份` : "当前没有可选年份"}</small></div><div className="paper-year-filter"><button className={paperYear === "all" ? "active" : ""} onClick={() => selectPaperYear("all")}>全部年份</button>{paperYears.map((year) => <button key={year} className={paperYear === year ? "active" : ""} onClick={() => selectPaperYear(year)}>{year}</button>)}</div></div>
-            <div className="paper-filter-group month-filter"><div className="paper-filter-label"><b>考试月份</b><small>只列当前年份有试卷的场次</small></div><div className="paper-month-filter"><button className={paperMonth === "all" ? "active" : ""} onClick={() => selectPaperMonth("all")}>全部场次</button>{paperMonths.map((month) => <button key={month} className={paperMonth === month ? "active" : ""} onClick={() => selectPaperMonth(month)}>{month} 月考试</button>)}</div></div>
-            <div className="paper-results-head" id="paper-results"><div><b>{paperYear === "all" ? "全部年份" : `${paperYear} 年`} · {paperMonth === "all" ? "全部场次" : `${paperMonth} 月考试`}</b><span>找到 {filteredPaperBundles.length} 个套装</span></div><small>年份按现有真题收录情况显示</small></div>
-            {paperBundlesError ? <div className="library-state"><b>真题套装暂时没有响应</b><span>{paperBundlesError}</span><button onClick={() => setPaperReload((value) => value + 1)}>重新加载</button></div> : paperBundlesLoading ? <div className="paper-bundle-grid paper-bundle-loading">{Array.from({ length: 6 }, (_, index) => <article key={index}><i /><i /><i /></article>)}</div> : filteredPaperBundles.length ? <div className="paper-bundle-grid">{filteredPaperBundles.map((bundle) => <article key={bundle.id} className={bundle.completeness >= 2 ? "complete" : ""}><header><div><small>{bundle.exam} · {bundle.month} 月考试</small><h3>{bundle.year} 年 {bundle.month} 月真题</h3></div><span>{bundle.label}</span></header><div className="bundle-status"><span className={bundle.questionFileCount ? "available" : "missing"}><i>卷</i><b>原卷</b><small>{bundle.questionFileCount ? `${bundle.hasCombinedQuestion ? "含合订资料 · " : ""}${bundle.questionFileCount} 个文件` : "暂未找到"}</small></span><span className={bundle.listeningStatus === "missing" ? "missing" : "available"}><i>听</i><b>听力</b><small className={`listening-status ${bundle.listeningStatus}`}>{bundle.listeningStatus === "independent" ? `${bundle.audioFileCount} 个音频 · 独立` : bundle.listeningLabel}</small></span></div><footer><span>{Math.min(bundle.completeness, 2)}/2 配套 · 共 {bundle.fileCount} 个关联文件</span><button className="free-download-cta" onClick={() => openPaperBundle(bundle)}>免费查看这一套 →</button></footer></article>)}</div> : <div className="library-state"><b>这个场次暂时没有可准确归组的真题</b><span>可以换一个年份，或进入「真题文件」搜索原卷和听力。</span><button onClick={() => { setPaperYear("all"); setPaperMonth("all"); }}>查看全部年份</button></div>}
-          </div>
-          <div className="flat-library">
-          <div className="section-head"><div><span>MATERIAL LIBRARY · 资料库</span><h2>真题文件</h2><p>按关键词查找 {exam === "CET-4" ? "四级" : "六级"}真题原卷、听力和答案解析。</p></div><div className="library-metric"><b>{materialTotal}</b><span>条匹配结果</span></div></div>
-          <div className="library-toolbar"><label><span>⌕</span><input value={libraryQuery} onChange={(event) => { setLibraryQuery(event.target.value); setMaterialPage(1); }} placeholder="搜索 2023.06、第一套、听力" aria-label="搜索资料" />{libraryQuery ? <button onClick={() => { setLibraryQuery(""); setMaterialPage(1); }} aria-label="清空搜索">×</button> : null}</label><small>{materialLoading ? "正在查找资料…" : `已找到 ${materialTotal} 份 · 全部可翻页查看`}</small></div>
-          <div className="library-filters">{libraryFilters.map((item) => <button key={item.key} className={libraryFilter === item.key ? "active" : ""} onClick={() => { setLibraryFilter(item.key); setMaterialPage(1); }}>{item.label}</button>)}</div>
-          {materialError ? <div className="library-state"><b>资料库暂时没有响应</b><span>{materialError}</span><button onClick={() => setDebouncedQuery(`${libraryQuery.trim()} `)}>重新加载</button></div> : materialLoading ? <div className="material-grid material-loading">{Array.from({ length: 6 }, (_, index) => <article key={index}><div className="cover" /><i /><i /></article>)}</div> : libraryItems.length ? <><div className="material-grid">{libraryItems.map((item) => { const image = item.preview ?? item.previewPath; const audio = isAudioMaterial(item); return <article key={item.id} className={`${item.featured ? "featured" : ""} ${audio ? "audio-material-card" : ""}`}><button className={`cover ${image ? "" : "cover-fallback"}`} onClick={() => setPreview(item)}>{image ? <img src={image} alt={`${item.title}预览`} loading="lazy" decoding="async" /> : <><strong>{item.category}</strong><b>{item.format}</b><small>{item.year ?? "专项"}</small></>}<span>{item.tag ?? item.category}</span><em>{audio ? "在线听力" : image ? "预览资料" : "查看资料信息"}</em></button><div className="material-meta"><span>{item.exam} · {item.format}</span><button aria-label={favorites.includes(item.id) ? "取消收藏" : "收藏资料"} onClick={() => toggleFavorite(item.id, "material")}>{favorites.includes(item.id) ? "♥" : "♡"}</button></div><h3>{item.title}</h3><p>{item.meta ?? `${item.category} · ${formatBytes(item.sizeBytes)}`}</p>{audio ? <button type="button" className="audio-material-cta" onClick={() => setPreview(item)} aria-label={`在线听：${item.title}`}><span aria-hidden="true">▶</span> 在线听 <small>无需下载</small></button> : null}</article>; })}</div><nav className="material-pagination" aria-label="资料分页"><p>第 <b>{materialPage}</b> / {materialTotalPages} 页 · 本页 {libraryItems.length} 份 · 共 {materialTotal} 份</p><div><button disabled={materialPage === 1} onClick={() => changeMaterialPage(1)}>首页</button><button disabled={materialPage === 1} onClick={() => changeMaterialPage(materialPage - 1)}>← 上一页</button>{materialPageNumbers.map((page) => <button key={page} className={page === materialPage ? "active" : ""} aria-current={page === materialPage ? "page" : undefined} onClick={() => changeMaterialPage(page)}>{page}</button>)}<button disabled={materialPage === materialTotalPages} onClick={() => changeMaterialPage(materialPage + 1)}>下一页 →</button><button disabled={materialPage === materialTotalPages} onClick={() => changeMaterialPage(materialTotalPages)}>末页</button></div></nav></> : <div className="library-state"><b>没有找到匹配资料</b><span>换一个关键词，或者切回“推荐”查看最新真题。</span><button onClick={() => { setLibraryQuery(""); setLibraryFilter("recommend"); setMaterialPage(1); }}>查看推荐资料</button></div>}
-          </div>
-          <section className="community-hub" aria-label="CET通学习社区">
-            <article className="community-wechat"><div><span>煜零科技公众号 · CET通服务</span><h2>关注「煜零科技」</h2><p>回复 <b>{PLATFORM_ACCOUNT.loginCommand}</b> 注册或验证码登录，回复 <b>{PLATFORM_ACCOUNT.recoveryCommand}</b> 找回账号，回复 <b>{CETTONG_PRODUCT.resourceCommand}</b> 领取复习资料。</p></div><img src="/community/cettong-wechat.jpg" alt="煜零科技微信公众号二维码" loading="lazy" decoding="async" /></article>
-            <article className="community-qq"><span>官方交流群</span><h2>QQ群 730715477</h2><p>交流备考进度、反馈资料问题，也可以和其他同学一起打卡。</p><button onClick={copyQQGroup}>复制群号</button></article>
-            {packActive ? <article className="community-support"><span>考前资料</span><h2>紧急考前速通包</h2><p>四六级复习资料，含考前预测卷。</p><a href={examPackUrl} target="_blank" rel="noopener noreferrer">去爱发电获取 ↗</a></article> : <article className="community-support"><span>自愿支持</span><h2>觉得有帮助，再请我们喝杯咖啡</h2><p>网站核心功能和资料保持免费，支持金额由你自行选择。</p><button type="button" aria-haspopup="dialog" aria-controls="wechat-appreciation-dialog" onClick={openAppreciation}>微信赞赏</button></article>}
-          </section>
-        </section>
-        : null}
       </main>
 
       <footer className="site-footer">
         <div><a href="/"><span>通</span><b>CET通</b></a><p>独立的四六级学习工具，不代表考试主办或官方机构。原创练习由 AI 生成并用于学习辅助，请以官方考试信息为准。</p></div>
         <nav aria-label="服务与隐私"><a href="/terms">用户协议</a><a href="/privacy">隐私政策</a><a href="/refund">支持与说明</a><button onClick={copyQQGroup}>QQ群 730715477</button><a href="mailto:support@cettong.com">联系客服</a></nav>
         <small>© 2026 CET通 · www.cettong.com</small>
-        <small className="site-copyright-note">{EXAM_RIGHTS}</small>
       </footer>
 
       <nav className="mobile-nav" aria-label="主要功能">
         <a className={view === "home" ? "active" : ""} aria-current={view === "home" ? "page" : undefined} href="/"><span aria-hidden="true">⌂</span>学习</a>
         <a className={view === "practice" ? "active" : ""} aria-current={view === "practice" ? "page" : undefined} href={`/practice?exam=${exam}`}><span aria-hidden="true">✎</span>刷题</a>
         <a className={view === "vocabulary" ? "active" : ""} aria-current={view === "vocabulary" ? "page" : undefined} href={`/vocabulary?exam=${exam}`}><span aria-hidden="true">Aa</span>背词</a>
-        <a className={view === "materials" ? "active" : ""} aria-current={view === "materials" ? "page" : undefined} href="/materials"><span aria-hidden="true">▤</span>资料</a>
+        <a href="/learn"><span aria-hidden="true">▤</span>指南</a>
         <a className={view === "review" ? "active" : ""} aria-current={view === "review" ? "page" : undefined} href="/review"><span aria-hidden="true">↺</span>复习</a>
         <a className={view === "message-wall" ? "active" : ""} aria-current={view === "message-wall" ? "page" : undefined} href="/message-wall"><span aria-hidden="true">▧</span>留言墙</a>
         <a className={["me", "summary", "heatmap", "favorites"].includes(view) ? "active" : ""} aria-current={["me", "summary", "heatmap", "favorites"].includes(view) ? "page" : undefined} href="/me"><span aria-hidden="true">◎</span>我的</a>
       </nav>
 
-      {sourceImagePreview && sourcePreviewImage ? <div className="modal-backdrop source-image-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setSourceImagePreview(null)}><section className="source-image-modal" role="dialog" aria-modal="true" aria-label={sourcePreviewImage.alt}><header><div><span>ORIGINAL PAPER · 原卷核对</span><h2>{sourcePreviewImage.alt}</h2></div><button onClick={() => setSourceImagePreview(null)} aria-label="关闭原卷大图">×</button></header><div className="source-image-canvas"><img src={sourcePreviewImage.src} alt={sourcePreviewImage.alt} /></div><footer><button disabled={sourceImagePreview.index === 0} onClick={() => setSourceImagePreview((current) => current ? { ...current, index: current.index - 1 } : current)}>← 上一页</button><span>第 <b>{sourceImagePreview.index + 1}</b> / {sourceImagePreview.images.length} 页</span><button disabled={sourceImagePreview.index >= sourceImagePreview.images.length - 1} onClick={() => setSourceImagePreview((current) => current ? { ...current, index: current.index + 1 } : current)}>下一页 →</button></footer></section></div> : null}
 
       {authOpen ? <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closeAuthDialog()}><section className="auth-modal wechat-auth-modal" role="dialog" aria-modal="true" aria-label={`登录${PLATFORM_ACCOUNT.name}`}>
         <button className="close" onClick={closeAuthDialog} aria-label="关闭账号窗口">×</button>
@@ -2357,57 +2064,11 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         </form>
       </section></div> : null}
 
-      {preview && !isAudioMaterial(preview) && (preview.format !== "PDF" || !auth.current) ? <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPreview(null)}><section className="preview-modal"><button className="close" onClick={() => setPreview(null)} aria-label="关闭">×</button><header><div><span>{preview.exam} · {preview.tag ?? preview.category} · {preview.format}</span><h2>{preview.title}</h2></div><button onClick={() => toggleFavorite(preview.id, "material")}>{favorites.includes(preview.id) ? "♥ 已收藏" : "♡ 收藏"}</button></header><div className={`document ${preview.preview || preview.previewPath ? "" : "document-empty"}`}>{preview.preview || preview.previewPath ? <img src={preview.preview ?? preview.previewPath ?? ""} alt={`${preview.title}第一页`} /> : <div className="file-summary"><span>{preview.format}</span><h3>{preview.category}</h3><p>{preview.year ? `${preview.year} 年资料` : "专项训练资料"} · {formatBytes(preview.sizeBytes)}</p><small>原文件已进入资料导入队列</small></div>}<div className="document-lock"><span>{preview.preview || preview.previewPath ? "完整资料可免费领取" : "资料信息已入库"}</span><b>{auth.current ? "点击下方按钮打开完整文件" : "注册免费账号后即可下载"}</b></div></div><footer><span>{EXAM_RIGHTS}</span><button onClick={() => openFullMaterial(preview)}>{auth.current ? "打开完整资料 →" : "免费注册并下载 →"}</button></footer></section></div> : null}
 
       {planOpen ? <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPlanOpen(false)}><section className="plan-modal"><button className="close" onClick={() => setPlanOpen(false)}>×</button><span>DAILY STUDY PLAN</span><h2>设定你每天的刷题量</h2><p>目标会同步到今日进度、六题型分配和全年热力图。可随备考阶段随时调整。</p><div className="target-fields"><label>每天刷题<input type="number" min="5" max="200" value={draftTargets.questions} onChange={(event) => setDraftTargets((value) => ({ ...value, questions: Number(event.target.value) }))} /><small>道 / 天</small></label><label>每天背词<input type="number" min="5" max="200" value={draftTargets.words} onChange={(event) => setDraftTargets((value) => ({ ...value, words: Number(event.target.value) }))} /><small>词 / 天</small></label></div><div className="plan-preview">{practiceSections.map((item, index) => <span key={item.key}><i>{item.icon}</i>{item.label}<b>{Math.floor(draftTargets.questions / 6) + (index < draftTargets.questions % 6 ? 1 : 0)} 题</b></span>)}</div><button className="save-plan" onClick={saveStudyPlan}>保存每日计划</button></section></div> : null}
       {wordCompleteOpen ? <div className="modal-backdrop"><section className="word-complete-modal"><span className="complete-mark">✓</span><small>DAILY WORD TARGET REACHED</small><h2>今天的 {targets.words} 个词已达标</h2><p>这轮记住 <b>{wordStats.known}</b> 个，还不熟 <b>{wordStats.again}</b> 个，当前自评熟悉率 <b>{wordMastery}%</b>。</p><div className="word-complete-stats"><span><b>{wordDone}</b><small>今日已背</small></span><span><b>{wordStats.known}</b><small>记住了</small></span><span><b>{wordStats.again}</b><small>待复习</small></span></div><div className="word-complete-actions"><button onClick={finishWordSession}>Finish · 完成今日背词</button><button onClick={extendWordSession} disabled={targets.words >= 200}>再加练 10 个 →</button></div><em>{auth.current ? "选择结果会同步到你的账号" : "当前记录保存在本机，登录后可跨设备同步"}</em></section></div> : null}
       {!packActive && <AppreciationDialog dialogRef={appreciationDialogRef} />}
 
-      {preview?.format === "PDF" && auth.current ? <MaterialPdfDialog
-        key={preview.id}
-        title={preview.title}
-        url={materialDownloadUrl(preview)}
-        onClose={() => setPreview(null)}
-        favorite={{ active: favorites.includes(preview.id), toggle: () => toggleFavorite(preview.id, "material") }}
-      /> : null}
-      {bundlePdf && auth.current ? <MaterialPdfDialog
-        key={bundlePdf.materialId}
-        title={bundlePdf.title}
-        url={materialDownloadUrl(bundlePdf)}
-        onClose={() => setBundlePdf(null)}
-      /> : null}
-      {preview && isAudioMaterial(preview) ? <MaterialAudioDialog onClose={() => setPreview(null)}>
-          <header><small>{preview.exam} · 在线听力</small><h2 id="audio-material-title">{preview.title}</h2><p>{preview.year ?? "专项"} · {formatBytes(preview.sizeBytes)}</p></header>
-          {auth.current ? <MaterialAudioPlayer key={preview.id} materialId={preview.id} title={preview.title} /> : <div className="audio-account-prompt"><b>免费登录后，直接在线听</b><p>不用下载文件，支持暂停、拖动进度与倍速播放。</p><button type="button" onClick={requestFreeAccountForMaterial}>免费注册 / 登录后播放 →</button></div>}
-      </MaterialAudioDialog> : null}
-
-      {paperBundlePreview ? <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPaperBundlePreview(null)}>
-        <section className={`paper-bundle-modal ${auth.current ? "member-access" : "preview-access"}`} role="dialog" aria-modal="true" aria-labelledby="paper-bundle-title">
-          <button className="close" onClick={() => setPaperBundlePreview(null)} aria-label="关闭真题套装">×</button>
-          <header>
-            <small>{paperBundlePreview.exam} · PAST PAPER SET · FREE MATERIALS</small>
-            <h2 id="paper-bundle-title">{paperBundlePreview.year} 年 {paperBundlePreview.month} 月真题 · {paperBundlePreview.label}</h2>
-            <p>{auth.current ? "已收录的原卷、听力和答案解析可免费查看或下载。" : "原卷、听力和已收录的答案解析按套整理，注册免费账号后可查看。"}</p>
-          </header>
-          <div className="paper-bundle-files">
-            <section>
-              <div className="bundle-file-title"><span>卷</span><div><h3>真题原卷</h3><small>{paperBundlePreview.questionFiles.length} 个文件</small></div></div>
-              {paperBundlePreview.questionFiles.length ? <div className="bundle-file-list">{paperBundlePreview.questionFiles.map((file) => auth.current && file.materialId ? <a key={file.id} href={materialDownloadUrl(file)} target="_blank" rel="noreferrer" onClick={(event) => previewBundlePdf(event, file)}><span><b>{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>{file.format === "PDF" ? "查看 PDF →" : "查看 / 下载 →"}</strong></a> : file.materialId ? <button key={file.id} className="locked-file" onClick={requestFreeAccountForMaterial}><span><b>{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>免费注册后下载 →</strong></button> : <button key={file.id} className="locked-file unavailable-file" disabled><span><b>{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>正在入库</strong></button>)}</div> : <p className="bundle-empty">当前场次暂缺可提供的原卷。</p>}
-            </section>
-            <section className={`listening-bundle-section ${paperBundlePreview.listeningStatus}`}>
-              <div className="bundle-file-title"><span>听</span><div><h3>配套听力</h3><small className={`listening-status ${paperBundlePreview.listeningStatus}`}>{paperBundlePreview.listeningLabel}</small></div></div>
-              <p className="listening-note">{paperBundlePreview.listeningNote}</p>
-              {paperBundleAudioFiles.length ? <div className="bundle-audio-list">{paperBundleAudioFiles.map((file) => <div key={`${file.id}-${file.sourceSetNumber ?? "own"}`}><span><b>{file.sourceSetNumber ? `第${file.sourceSetNumber}套 · ` : ""}{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span>{auth.current && file.materialId ? <MaterialAudioPlayer key={file.materialId} materialId={file.materialId} title={file.title} /> : file.materialId ? <button className="locked-audio" onClick={requestFreeAccountForMaterial}>免费注册后播放 →</button> : <button className="locked-audio" disabled>音频正在入库</button>}</div>)}</div> : <p className="bundle-empty">这套试卷暂未提供可播放的音频。</p>}
-            </section>
-            <section className={`answer-bundle-section ${paperBundlePreview.answerStatus}`}>
-              <div className="bundle-file-title"><span>解</span><div><h3>答案解析</h3><small className={`answer-status ${paperBundlePreview.answerStatus}`}>{paperBundlePreview.answerLabel}</small></div></div>
-              <p className="answer-note">{paperBundlePreview.answerNote}</p>
-              {paperBundleAnswerFiles.length ? <div className="bundle-file-list">{paperBundleAnswerFiles.map((file) => auth.current && file.materialId ? <a key={file.id} href={materialDownloadUrl(file)} target="_blank" rel="noreferrer"><span><b>{file.supplemental ? "专项补充 · " : ""}{file.title}</b><small>{file.sections?.length ? `${file.sections.map((section) => practiceSections.find((item) => item.key === section)?.label ?? section).join(" / ")} · ` : ""}{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>查看 / 下载 →</strong></a> : file.materialId ? <button key={file.id} className="locked-file" onClick={requestFreeAccountForMaterial}><span><b>{file.supplemental ? "专项补充 · " : ""}{file.title}</b><small>{file.sections?.length ? `${file.sections.map((section) => practiceSections.find((item) => item.key === section)?.label ?? section).join(" / ")} · ` : ""}{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>免费注册后下载 →</strong></button> : <button key={file.id} className="locked-file unavailable-file" disabled><span><b>{file.supplemental ? "专项补充 · " : ""}{file.title}</b><small>{file.sections?.length ? `${file.sections.map((section) => practiceSections.find((item) => item.key === section)?.label ?? section).join(" / ")} · ` : ""}{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>正在入库</strong></button>)}</div> : <p className="bundle-empty">这套试卷暂未收录原版解析。</p>}
-            </section>
-          </div>
-          <footer><span>{auth.current ? "免费账号校验后按需加载资料" : "注册免费账号后即可下载全部资料"}</span><button className={auth.current ? "" : "modal-member-cta"} onClick={auth.current ? () => setPaperBundlePreview(null) : requestFreeAccountForMaterial}>{auth.current ? "继续看其他套题" : "免费注册并下载"}</button></footer>
-        </section>
-      </div> : null}
       {notice ? <div className="toast">{notice}</div> : null}
     </div>
   );

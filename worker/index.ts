@@ -1,9 +1,7 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
-import { retiredMaterialPaths } from "../lib/exam-material-policy.mjs";
-
-const retiredMaterialAssets = new Set(retiredMaterialPaths);
+import { isRetiredArchivePath } from "../lib/retired-archive.mjs";
 
 interface Env {
   ASSETS: Fetcher;
@@ -73,8 +71,8 @@ const worker = {
       return Response.redirect(url.toString(), 308);
     }
 
-    if (retiredMaterialAssets.has(url.pathname)) {
-      return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    if (isRetiredArchivePath(url.pathname)) {
+      return new Response(null, { status: 410, headers: { "Cache-Control": "no-store" } });
     }
 
     // Old practice tabs still use this URL. Stream the built asset for them too.

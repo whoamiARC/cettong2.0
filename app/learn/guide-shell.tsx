@@ -8,7 +8,7 @@ const guides = [
 
 export function GuideShell({ eyebrow, title, summary, children }: { eyebrow: string; title: string; summary: string; children: ReactNode }) {
   return <div className="learn-page">
-    <header className="learn-topbar"><a className="learn-brand" href="/">CET<span>通</span></a><nav aria-label="学习指南导航"><a href="/learn">学习指南</a><a href="/practice">原创刷题</a><a href="/vocabulary">背词</a><a href="/materials">真题资料</a></nav></header>
+    <header className="learn-topbar"><a className="learn-brand" href="/">CET<span>通</span></a><nav aria-label="学习指南导航"><a href="/learn">学习指南</a><a href="/practice">原创刷题</a><a href="/vocabulary">背词</a></nav></header>
     <main className="learn-container">
       <div className="learn-breadcrumb"><a href="/">首页</a><span aria-hidden="true">/</span><a href="/learn">学习指南</a><span aria-hidden="true">/</span><span>{title}</span></div>
       <article className="learn-article"><header className="learn-article-head"><span>{eyebrow}</span><h1>{title}</h1><p>{summary}</p><small>由 CET通 整理的原创学习示例；不是官方真题，也不保证考试成绩。</small></header>{children}</article>

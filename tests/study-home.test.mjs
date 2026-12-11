@@ -151,8 +151,8 @@ test("practice labels are simplified only at display boundaries and still disclo
     readFile(new URL("../app/practice/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/terms/page.tsx", import.meta.url), "utf8"),
   ]);
-  assert.match(page, /原创题 · 依照考试题型编写，非官方真题/);
-  assert.match(page, /item\.targetType === "material" \? item\.subtitle : displayPracticeText\(item\.subtitle\)/);
+  assert.match(page, /本站原创 · 按四六级题型编写/);
+  assert.match(page, /displayPracticeText\(item\.subtitle\)/);
   assert.match(page, /原创练习由 AI 生成并用于学习辅助/);
   assert.match(terms, /AI原创题目和分析仅用于学习辅助/);
   assert.doesNotMatch(layout + practice, /AI\s*原创/);

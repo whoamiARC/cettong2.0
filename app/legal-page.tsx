@@ -5,7 +5,7 @@ export default function LegalPage({ eyebrow, title, summary, children, updatedAt
   return <div className="legal-shell">
     <header className="legal-topbar">
       <a className="legal-brand" href="/"><span>通</span><b>CET通</b></a>
-      <a href="/">返回真题首页 →</a>
+      <a href="/">返回学习首页 →</a>
     </header>
     <main className="legal-document">
       <header>

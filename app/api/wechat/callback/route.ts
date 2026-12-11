@@ -83,7 +83,7 @@ export async function POST(request: Request) {
 
   if (intent === "cettong-resources") {
     await setWechatFollower(openidHash, true);
-    return xmlResponse(wechatTextReply(openid, officialAccount, `【煜零科技 · ${CETTONG_PRODUCT.resourceCommand}】\n四六级真题、听力、解析、刷题和背词已全部免费开放：\n${CETTONG_PRODUCT.url}\n\n学习交流群：730715477\n需要注册或登录请回复“${PLATFORM_ACCOUNT.loginCommand}”。`));
+    return xmlResponse(wechatTextReply(openid, officialAccount, `【煜零科技 · ${CETTONG_PRODUCT.resourceCommand}】\n四六级原创学习、听力、解析、刷题和背词已全部免费开放：\n${CETTONG_PRODUCT.url}\n\n学习交流群：730715477\n需要注册或登录请回复“${PLATFORM_ACCOUNT.loginCommand}”。`));
   }
 
   await setWechatFollower(openidHash, true);

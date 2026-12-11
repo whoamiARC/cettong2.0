@@ -59,7 +59,7 @@ export default function StudyHome(props: StudyHomeProps) {
       <section className="study-focus" aria-labelledby="study-focus-title">
         <div className="study-focus-meta"><span>{exam} / 每日练习</span><span className="study-free-label">免费开放 <i aria-hidden="true">↗</i></span></div>
         <div className="study-focus-copy"><h2 id="study-focus-title"><span>LEARN.</span><em>REPEAT.</em></h2><p>{started ? "接着上次的进度，继续自己的节奏。" : "从一组阅读开始。原创题，提交即看解析。"}</p></div>
-        <div className="study-focus-actions"><a className="study-button study-button-lime" href={practiceHref}>{started ? "继续刷题" : "开始 3 题试练"}<span aria-hidden="true">↗</span></a><a className="study-focus-secondary" href="/speaking">练一道 AI 口语 <span aria-hidden="true">↗</span></a><a className="study-focus-secondary" href="/materials">浏览免费真题 <span aria-hidden="true">→</span></a></div>
+        <div className="study-focus-actions"><a className="study-button study-button-lime" href={practiceHref}>{started ? "继续刷题" : "开始 3 题试练"}<span aria-hidden="true">↗</span></a><a className="study-focus-secondary" href="/speaking">练一道 AI 口语 <span aria-hidden="true">↗</span></a></div>
         <nav className="study-subjects" aria-label="直接选择练习题型">{sections.map((section, index) => <a key={section.key} href={`/practice?exam=${exam}&section=${section.key}`}><span aria-hidden="true">0{index + 1}</span><b>{section.label}</b><i aria-hidden="true">↗</i></a>)}</nav>
       </section>
 
@@ -93,12 +93,12 @@ export default function StudyHome(props: StudyHomeProps) {
       <div className="study-tools-grid">
         <a className="study-tool" href="/vocabulary"><span className="study-tool-icon" aria-hidden="true">Aa<span>VOCABULARY</span></span><h3>单词计划</h3><p>先回忆，再看释义。顺序或随机，按你的习惯来。</p><span className="study-tool-link">开始背词 <i aria-hidden="true">↗</i></span></a>
         <a className="study-tool" href="/review"><span className="study-tool-icon" aria-hidden="true">↺<span>REVISIT</span></span><h3>到期复习 {ready && due > 0 ? <small>{due} 项</small> : null}</h3><p>{!ready ? "正在整理你的复习安排。" : due ? `${dueQuestions} 道错题、${dueWords} 个单词到期了。回顾一次，让知识更牢。` : "把没弄懂的题和不熟的词，变成下一次的进步。"}</p><span className="study-tool-link">查看复习安排 <i aria-hidden="true">↗</i></span></a>
-        <a className="study-tool study-tool-library" href="/materials"><span className="study-tool-icon" aria-hidden="true">↗<span>THE ARCHIVE</span></span><h3>真题资料库</h3><p>按场次查找真题原卷与听力。全部真题资料免费开放。</p><span className="study-tool-link">查找免费资料 <i aria-hidden="true">↗</i></span></a>
+        <a className="study-tool study-tool-library" href="/learn"><span className="study-tool-icon" aria-hidden="true">↗</span><h3>原创学习指南</h3><p>跟着例题练习阅读定位、听力笔记和词义辨析。</p><span className="study-tool-link">阅读指南 →</span></a>
       </div>
     </section>
 
     <section className="study-week" aria-labelledby="study-week-title">
-      <div className="study-week-copy"><p className="study-kicker">KEEP SHOWING UP</p><h2 id="study-week-title">每一次，都算数。</h2><p>最近 7 天的练习、背词与资料学习记录。</p><a className="study-text-link" href="/heatmap">学习日历 <span aria-hidden="true">→</span></a><a className="study-text-link" href="/summary">学习总结 <span aria-hidden="true">→</span></a></div>
+      <div className="study-week-copy"><p className="study-kicker">KEEP SHOWING UP</p><h2 id="study-week-title">每一次，都算数。</h2><p>最近 7 天的练习与背词记录。</p><a className="study-text-link" href="/heatmap">学习日历 <span aria-hidden="true">→</span></a><a className="study-text-link" href="/summary">学习总结 <span aria-hidden="true">→</span></a></div>
       <ol className="study-days">{days.map((day, index) => <li key={day.key}><span>{index === 6 ? "今天" : day.label}</span><div className={`${day.count ? "is-active" : ""} ${index === 6 ? "is-today" : ""}`} aria-label={`${day.key}，${ready ? `${day.count} 个学习动作` : "正在加载"}`}>{day.count ? "✓" : "·"}</div><small>{ready ? day.count ? `${day.count} 项` : "待点亮" : "—"}</small></li>)}</ol>
     </section>
     {!name ? <div className="study-save-note"><p><b>让进度，跟着你走。</b><span>免费注册后，可保存并同步学习档案。</span></p><button className="study-text-button" onClick={onRegister}>免费注册 <span aria-hidden="true">→</span></button></div> : null}

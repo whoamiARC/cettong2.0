@@ -43,7 +43,7 @@ test("retired Douyin miniapp endpoints return 404 for every previously supported
 });
 
 test("website pages render and account route exports remain after miniapp retirement", async () => {
-  for (const path of ["/", "/practice", "/materials", "/me"]) {
+  for (const path of ["/", "/practice", "/me"]) {
     const response = await render(path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
@@ -83,23 +83,23 @@ test("homepage links to a standalone message wall", async () => {
   assert.match(wall, /点赞最多/);
 });
 
-test("withdrawn preview and audit URLs return 404 before assets are read", async () => {
+test("withdrawn preview and audit URLs return 410 before assets are read", async () => {
   for (const path of ["/previews/cet4-mock-01.webp", "/previews/cet6-predict-01.png", "/data/material-audit.json"]) {
     const response = await render(path);
-    assert.equal(response.status, 404, path);
+    assert.equal(response.status, 410, path);
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
 });
 
 test("mobile navigation exposes the message wall and marks one item active", async () => {
-  const cases = [["/", "/"], ["/vocabulary", "/vocabulary?exam=CET-4"], ["/practice", "/practice?exam=CET-4"], ["/materials", "/materials"], ["/review", "/review"], ["/message-wall", "/message-wall"], ["/me", "/me"], ["/summary", "/me"], ["/heatmap", "/me"], ["/favorites", "/me"]];
+  const cases = [["/", "/"], ["/vocabulary", "/vocabulary?exam=CET-4"], ["/practice", "/practice?exam=CET-4"], ["/review", "/review"], ["/message-wall", "/message-wall"], ["/me", "/me"], ["/summary", "/me"], ["/heatmap", "/me"], ["/favorites", "/me"]];
   for (const [path, activeHref] of cases) {
     const html = await (await render(path)).text();
     const nav = html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)?.[0];
     assert.ok(nav, path);
     const links = [...nav.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
-    assert.deepEqual(links.map((link) => link[1].match(/href="([^"]+)"/)[1]), ["/", "/practice?exam=CET-4", "/vocabulary?exam=CET-4", "/materials", "/review", "/message-wall", "/me"], path);
-    assert.deepEqual(links.map((link) => link[2].replace(/<span\b[^>]*>.*?<\/span>/g, "")), ["学习", "刷题", "背词", "资料", "复习", "留言墙", "我的"], path);
+    assert.deepEqual(links.map((link) => link[1].match(/href="([^"]+)"/)[1]), ["/", "/practice?exam=CET-4", "/vocabulary?exam=CET-4", "/learn", "/review", "/message-wall", "/me"], path);
+    assert.deepEqual(links.map((link) => link[2].replace(/<span\b[^>]*>.*?<\/span>/g, "")), ["学习", "刷题", "背词", "指南", "复习", "留言墙", "我的"], path);
     const active = links.filter((link) => link[1].includes('aria-current="page"'));
     assert.equal(active.length, 1, path);
     assert.ok(active[0][1].includes(`href="${activeHref}"`), path);
@@ -193,12 +193,7 @@ test("study pages preload only the data they use before hydration", async () => 
   assert.equal(bank.revision, revision);
   assert.ok(bank.questions.length > 0);
 
-  const materials = await (await render("/materials")).text();
-  assert.match(materials, /<link rel="preload" href="\/exam-paper-bundles\/cet-4-summary\.json" as="fetch"/);
-  const full = JSON.parse(await readFile(new URL("../dist/client/exam-paper-bundles/cet-4.json", import.meta.url), "utf8"));
-  const first = full.bundles[0];
-  const detail = JSON.parse(await readFile(new URL(`../dist/client/exam-paper-bundles/details/${first.id}.json`, import.meta.url), "utf8"));
-  assert.deepEqual(detail, first);
+  assert.doesNotMatch(home + practice, /exam-paper-bundles/);
 });
 
 test("retired support pages and third-party payment routes respond with 404", async () => {
@@ -256,7 +251,7 @@ test("trial persistence and account restoration retain their isolation guards", 
 
 test("legacy AdSense settings cannot load ads or authorize a seller", async () => {
   const env = { ADSENSE_CLIENT_ID: "ca-pub-1111222233334444", ADSENSE_ADS_ENABLED: "true" };
-  for (const path of ["/", "/materials", "/speaking", "/privacy"]) {
+  for (const path of ["/", "/speaking", "/privacy"]) {
     const page = await render("https://www.cettong.com" + path, env);
     assert.equal(page.status, 200);
     assert.doesNotMatch(await page.text(), /google-adsense-account|googlesyndication\.com/);
@@ -264,7 +259,7 @@ test("legacy AdSense settings cannot load ads or authorize a seller", async () =
   assert.equal((await render("https://www.cettong.com/ads.txt", env)).status, 404);
 });
 
-test("server-renders an actionable study home and keeps materials and practice on their own pages", async () => {
+test("server-renders an actionable study home and original practice", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
@@ -272,31 +267,24 @@ test("server-renders an actionable study home and keeps materials and practice o
   assert.match(html, /CET通/);
   assert.match(html, /开始 3 题试练/);
   assert.match(html, /今日计划/);
-  assert.match(html, /href="\/materials"/);
+  assert.doesNotMatch(html, /href="\/materials|历年真题原卷/);
   assert.doesNotMatch(html, /class="community-hub"/);
-  assert.match(html, /历年真题原卷、听力和已收录的答案解析免费开放/);
-  const materialsResponse = await render("/materials");
-  assert.equal(materialsResponse.status, 200);
-  const materialsHtml = await materialsResponse.text();
-  assert.match(materialsHtml, /历年真题套装/);
-  assert.match(materialsHtml, /选择考试时间和套数/);
-  assert.ok(materialsHtml.indexOf('class="paper-library"') < materialsHtml.indexOf('class="community-hub"'));
 
   const practiceResponse = await render("/practice");
   assert.equal(practiceResponse.status, 200);
   const practiceHtml = await practiceResponse.text();
   assert.match(practiceHtml, /专项练习/);
-  assert.match(practiceHtml, /非官方真题/);
+  assert.match(practiceHtml, /按四六级题型编写/);
   assert.match(practiceHtml, /正在准备题目，请稍候/);
 });
 
-test("production sources include free library, community and storage bindings", async () => {
+test("production sources include community and storage bindings", async () => {
   const [page, schema, workerConfig] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../vite.config.ts", import.meta.url), "utf8"),
   ]);
-  assert.match(page, /原创题 · 依照考试题型编写，非官方真题/);
+  assert.match(page, /本站原创 · 按四六级题型编写/);
   assert.doesNotMatch(page, /原创题库已扩充至|<em>\{questionBank\.filter/);
   assert.doesNotMatch(page, /className="plan-card"/);
   assert.match(page, /待复习错题/);
@@ -304,66 +292,33 @@ test("production sources include free library, community and storage bindings", 
   assert.doesNotMatch(schema, /reminder_settings/);
   assert.match(workerConfig, /binding: "DB"/);
   assert.match(workerConfig, /binding: "FILES"/);
-  assert.match(page, /全部真题资料免费开放/);
   assert.match(page, /community\/cettong-wechat\.jpg/);
-  assert.match(page, /QQ群 730715477/);
   assert.match(page, /examPackUrl/);
   assert.doesNotMatch(page, /立即开通 VIP|获取完整版需开通 VIP|开通会员下载/);
 });
 
-test("first-use and material discovery paths have working controls", async () => {
-  const [page, materialsRoute] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/api/materials/route.ts", import.meta.url), "utf8"),
-  ]);
+test("first-use paths have working controls", async () => {
+  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.match(page, /setTrialDone\(\(value\) => value \+ 1\)/);
   assert.match(page, /trialActive && trialDone >= 3/);
   assert.match(page, /openRegistrationAuth/);
-  assert.match(page, /搜索 2023\.06/);
   assert.match(page, /aria-label="考试级别与口语练习"/);
   assert.match(page, /<strong>四级<\/strong><small>CET-4<\/small>/);
-  assert.match(page, /注册免费账号后即可下载/);
   assert.match(page, /studyStorageKey\(storageScope, "activity"\)/);
-  assert.match(page, /全部可翻页查看/);
-  assert.match(page, /material-pagination/);
   assert.doesNotMatch(page, /limit: "60"|已展示前 \{libraryItems\.length\} 份/);
-  assert.match(materialsRoute, /group === "reading"/);
-  assert.match(materialsRoute, /hasMore/);
-  assert.match(materialsRoute, /totalPages/);
-  assert.match(materialsRoute, /requestedPage/);
 });
 
-test("past-paper downloads require only a free registered account", async () => {
-  const [page, downloadRoute, materialStream, terms] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/api/materials/[id]/download/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../lib/stream-material.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/terms/page.tsx", import.meta.url), "utf8"),
-  ]);
-  assert.match(page, /免费查看这一套 →/);
-  assert.match(page, /原卷、听力和已收录的答案解析按套整理，注册免费账号后可查看/);
-  assert.match(page, /className="mobile-member-cta"/);
-  assert.doesNotMatch(page, /免费预览 →|先看看是否适合你/);
-  assert.match(page, /materialDownloadUrl/);
-  assert.match(page, /locked-file/);
-  assert.match(page, /免费注册后下载 →/);
-  assert.match(page, /免费注册后播放 →/);
-  assert.match(page, /免费注册并下载/);
-  assert.doesNotMatch(page, /requestMaterialMembership|memberMaterialUrl|开通会员下载/);
-  assert.match(page, /查看 \/ 下载 →/);
-  assert.doesNotMatch(page, /href=\{file\.localUrl\}|src=\{file\.localUrl\}/);
-  assert.match(downloadRoute, /await requireMaterialSession\(request, id\)/);
-  assert.match(downloadRoute, /"material-download"/);
-  assert.match(downloadRoute, /enforceRateLimit\(request, `\$\{rateKey\}:\$\{userId\}`/);
-  assert.match(materialStream, /cache-control", audio \? "private[^\n]+: "private/);
-  assert.match(terms, /核心学习功能免费开放/);
+test("retired archives return 410 on old entry points", async () => {
+  for (const path of ["/materials", "/api/materials", "/api/materials/cet-4-1639/download", "/data/materials.json", "/exam-paper-bundles/cet-4.json", "/practice-source-catalog.json", "/exam-explanations/old.pdf", "/audio/cet4-2025-12-set1.mp3"]) {
+    const response = await render(path);
+    assert.equal(response.status, 410, path);
+  }
 });
 
-test("full practice mode keeps six sections, annual heatmap and audited materials", async () => {
-  const [page, practice, audit] = await Promise.all([
+test("full practice mode keeps six sections, annual heatmap", async () => {
+  const [page, practice] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../lib/practice-content.ts", import.meta.url), "utf8"),
-    readFile(new URL("../public/data/material-audit.json", import.meta.url), "utf8"),
   ]);
   for (const label of ["听力理解", "选词填空", "长篇匹配", "仔细阅读", "段落翻译", "写作训练"]) assert.match(practice, new RegExp(label));
   assert.match(page, /length: 365/);
@@ -375,13 +330,6 @@ test("full practice mode keeps six sections, annual heatmap and audited material
   assert.doesNotMatch(page, /AI 学情分析|DEEPSEEK · AI COACH|study-analysis/);
   assert.match(page, /题型结构/);
   assert.match(page, /studyStorageKey\(storageScope, "activity-details"\)/);
-  const audited = JSON.parse(audit);
-  const { items, totalSizeGB } = JSON.parse(await readFile(new URL("../public/data/materials.json", import.meta.url), "utf8"));
-  assert.equal(audited.total, items.length);
-  assert.equal(audited.sizeGB, totalSizeGB);
-  assert.equal(audited.missing.length, 0);
-  assert.equal(audited.sizeMismatches.length, 0);
-  assert.equal(audited.complete, true);
 });
 
 test("vocabulary sessions finish cleanly and use the complete authorized bank", async () => {
@@ -393,7 +341,7 @@ test("vocabulary sessions finish cleanly and use the complete authorized bank", 
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0009_rainy_ben_grimm.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0010_abnormal_colleen_wing.sql", import.meta.url), "utf8"),
-    readFile(new URL("../public/data/vocabulary-audit.json", import.meta.url), "utf8"),
+    readFile(new URL("../generated/vocabulary-audit.json", import.meta.url), "utf8"),
   ]);
   assert.match(page, /今天的 \{targets\.words\} 个词已达标/);
   assert.match(page, /Finish · 完成今日背词/);
@@ -438,11 +386,11 @@ test("mobile paths keep practice lightweight and defer large word batches", asyn
   assert.doesNotMatch(page, /sourceDocumentOpen|practiceSourcePreview/);
   assert.match(page, /if \(!questionBankRequired\) return/);
   assert.match(page, /\/practice-data\/snapshots\//);
-  assert.match(page, /-summary\.json/);
+  assert.doesNotMatch(page, /-summary\.json/);
   assert.match(page, /nudgeHorizontal/);
   assert.match(page, /左右滑动查看全年 365 天/);
-  assert.match(page, /preload="none"/);
-  assert.match(page, /loading="lazy" decoding="async"/);
+  assert.doesNotMatch(page, /exam-paper-bundles/);
+
   assert.match(css, /Two-row mobile header/);
   assert.match(css, /height:calc\(112px \+ env\(safe-area-inset-top\)\)/);
   assert.match(css, /\.exam-switch\{top:calc\(58px \+ env\(safe-area-inset-top\)\);left:12px;right:12px/);
@@ -513,7 +461,7 @@ test("official-account verification creates unified username credentials and sup
   assert.match(page, /公众号验证 \/ 找回/);
   assert.match(page, /PLATFORM_ACCOUNT\.loginCommand/);
   assert.match(page, /PLATFORM_ACCOUNT\.recoveryCommand/);
-  assert.match(page, /CETTONG_PRODUCT\.resourceCommand/);
+  assert.doesNotMatch(page, /CETTONG_PRODUCT\.resourceCommand/);
   assert.match(page, /用户名 \/ 原邮箱/);
   assert.match(page, /原账号可输入邮箱/);
   assert.match(page, /煜零科技/);
@@ -631,14 +579,11 @@ test("daily practice only uses AI-original questions and never opens past-paper 
   assert.doesNotMatch(page, /\(value \+ 1\) % examQuestions\.length/);
   assert.doesNotMatch(page, /yuzero|抖音/);
   assert.match(page, /下一组原创新题/);
-  assert.match(page, /source-quick-access/);
-  assert.match(page, /className="source-quick-access" href="\/materials"[^>]*title="查看历年真题资料"/);
   assert.match(page, /<span>原创题<\/span>/);
   assert.doesNotMatch(page, /已审核|审核题|审核通过/);
   assert.match(page, /playAiListening/);
   assert.doesNotMatch(page, /高拟真人英语语音|AI 合成语音|完成后可展开原文核对/);
   assert.match(page, /每日原创听力/);
-  assert.match(page, /查看真题听力/);
   assert.match(page, /正在准备听力/);
   assert.match(page, /mobile-listening-audio/);
   assert.match(page, /听力已准备好，请点击下方播放器开始播放/);
@@ -657,7 +602,6 @@ test("daily practice only uses AI-original questions and never opens past-paper 
   assert.match(volume3Practice, /ai-original-2026-08-v3/);
   assert.match(practicePage, /view="practice"/);
   assert.match(page, /export default function Home\(\{ view: initialView = "home", initialWall \}/);
-  assert.match(page, /href="\/materials"[\s\S]*真题资料[\s\S]*href="\/practice"[\s\S]*每日刷题/);
   assert.match(apiRoute, /like\(questionSets\.id, "ai-%"\)/);
   assert.match(apiRoute, /notInArray\(questions\.id, previousAnswers\)/);
   assert.doesNotMatch(apiRoute, /totalSeeded:/);
@@ -707,97 +651,6 @@ test("high-quality listening uses server TTS and English number pronunciation", 
     normalizeEnglishSpeechText("In 2026, 82% returned by 1:30 p.m. after 1,200 trips and the 21st test."),
     "In twenty twenty-six, eighty-two percent returned by one thirty p.m. after one thousand two hundred trips and the twenty-first test.",
   );
-});
-
-test("past papers are grouped by year, month and set with companion files", async () => {
-  const [page, catalogScript, cet4Text, cet6Text, materialText, coverageText] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../scripts/build-practice-source-catalog.mjs", import.meta.url), "utf8"),
-    readFile(new URL("../public/exam-paper-bundles/cet-4.json", import.meta.url), "utf8"),
-    readFile(new URL("../public/exam-paper-bundles/cet-6.json", import.meta.url), "utf8"),
-    readFile(new URL("../public/data/materials.json", import.meta.url), "utf8"),
-    readFile(new URL("../public/data/resource-coverage-audit.json", import.meta.url), "utf8"),
-  ]);
-  for (const label of ["历年真题套装", "真题文件", "真题原卷", "配套听力", "site-copyright-note"]) assert.match(page, new RegExp(label));
-  assert.doesNotMatch(page, /lazynote\.cn|\/terms#copyright/i);
-  assert.doesNotMatch(page, /内容来源已获传播授权|模拟、押题、专项/);
-  const { items } = JSON.parse(materialText);
-  const { isExamArchiveFile } = await import("../lib/exam-material-policy.mjs");
-  const published = new Set(items.map((item) => item.id));
-  const originalAnswers = new Set(items.filter((item) => item.originalAnswer === true).map((item) => item.id));
-  const linkedAnswers = new Set();
-  assert.ok(items.length < 2339);
-  assert.ok(items.every((item) => item.category === "真题" && (originalAnswers.has(item.id) || isExamArchiveFile(item.relativePath))));
-  assert.match(page, /materials-hero/);
-  assert.match(page, /latest-paper-card/);
-  assert.match(page, /<h1 id="materials-hero-title">历年真题<\/h1>/);
-  assert.doesNotMatch(page, /paper-library-intro/);
-  assert.match(page, /只列有真题的年份/);
-  assert.match(page, /只列当前年份有试卷的场次/);
-  assert.match(page, /含合订资料/);
-  assert.match(page, /真题只查阅，不混入刷题/);
-  assert.match(page, /paperBundles[\s\S]*paperMonth === "all" \|\| bundle\.month === paperMonth/);
-  assert.doesNotMatch(page, /Array\.from\(\{ length: 37 \}/);
-  assert.match(catalogScript, /parseNearest\(parseYear, filename, relativePath\)/);
-  for (const text of [cet4Text, cet6Text]) {
-    const catalog = JSON.parse(text);
-    assert.ok(catalog.summary.bundleCount > 100);
-    assert.ok(catalog.summary.availableYears.length > 30);
-
-    assert.ok(catalog.bundles.some((bundle) => bundle.label === "合订资料"));
-    assert.ok(catalog.bundles.some((bundle) => bundle.year === 2025 && bundle.month === 12 && bundle.setNumber === 1 && bundle.completeness === 2));
-    assert.equal(catalog.bundles.every((bundle) => {
-      const audioIds = new Set([...bundle.audioFiles, ...bundle.sharedAudioFiles].map((file) => file.id));
-      return bundle.fileCount === bundle.questionFiles.length + audioIds.size + bundle.answerFiles.length + bundle.supplementalAnswerFiles.length;
-    }), true);
-    assert.equal(catalog.bundles.every((bundle) => ["independent", "shared", "session", "missing"].includes(bundle.listeningStatus)), true);
-    assert.equal(catalog.bundles.some((bundle) => bundle.listeningStatus === "unconfirmed"), false);
-    assert.equal(catalog.bundles.filter((bundle) => bundle.listeningStatus === "session").every((bundle) => bundle.sharedAudioFiles.length > 0), true);
-    assert.ok(catalog.bundles.some((bundle) => bundle.answerStatus === "missing"));
-    for (const bundle of catalog.bundles) {
-      for (const file of [...bundle.answerFiles, ...bundle.supplementalAnswerFiles]) {
-        assert.ok(originalAnswers.has(file.materialId), file.title);
-        linkedAnswers.add(file.materialId);
-      }
-    }
-    const protectedFiles = catalog.bundles.flatMap((bundle) => [...bundle.questionFiles, ...bundle.audioFiles, ...bundle.answerFiles, ...bundle.supplementalAnswerFiles, ...bundle.sharedAudioFiles]);
-    assert.ok(protectedFiles.every((file) => published.has(file.materialId)));
-  }
-  assert.ok(linkedAnswers.size > 0);
-  assert.deepEqual(linkedAnswers, originalAnswers);
-  assert.match(page, /<h3>答案解析<\/h3>/);
-  assert.doesNotMatch(page, /publishedExplanations|打开本套解析/);
-  const cet4 = JSON.parse(cet4Text);
-  const cet6 = JSON.parse(cet6Text);
-  for (const catalog of [cet4, cet6]) {
-    const june2026Sets = catalog.bundles.filter((bundle) => bundle.year === 2026 && bundle.month === 6 && [1, 2, 3].includes(bundle.setNumber));
-    assert.deepEqual(june2026Sets.map((bundle) => bundle.setNumber), [1, 2, 3]);
-    assert.equal(june2026Sets.every((bundle) => bundle.questionFiles.some((file) => file.combined && /3套全/.test(file.title))), true);
-    assert.ok(june2026Sets.every((bundle) => bundle.answerFiles.some((file) => file.title.endsWith("第" + bundle.setNumber + "套") && file.format === "PDF")));
-  }
-  const cet4December2017Sets = cet4.bundles.filter((bundle) => bundle.year === 2017 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
-  assert.equal(cet4December2017Sets.every((bundle) => bundle.questionFiles.length > 0), true);
-  const cet4June2024Set3 = cet4.bundles.find((bundle) => bundle.year === 2024 && bundle.month === 6 && bundle.setNumber === 3);
-  assert.equal(cet4June2024Set3.listeningStatus, "shared");
-  assert.equal(cet4June2024Set3.listeningLabel, "共用第1/2套");
-  const cet6June2025Set3 = cet6.bundles.find((bundle) => bundle.year === 2025 && bundle.month === 6 && bundle.setNumber === 3);
-  assert.equal(cet6June2025Set3.listeningStatus, "shared");
-  assert.equal(cet6June2025Set3.listeningLabel, "共用第2套");
-  const cet6June2026Set2 = cet6.bundles.find((bundle) => bundle.year === 2026 && bundle.month === 6 && bundle.setNumber === 2);
-  assert.equal(cet6June2026Set2.listeningStatus, "missing");
-  assert.equal(cet6June2026Set2.sharedAudioFiles.length, 0);
-  const cet6June2026Set3 = cet6.bundles.find((bundle) => bundle.year === 2026 && bundle.month === 6 && bundle.setNumber === 3);
-  assert.equal(cet6June2026Set3.listeningStatus, "shared");
-  assert.deepEqual(cet6June2026Set3.sharedFromSets, [1]);
-  assert.deepEqual(cet6June2026Set3.sharedAudioFiles.map((file) => file.sourceSetNumber), [1]);
-  const cet4December2016Sets = cet4.bundles.filter((bundle) => bundle.year === 2016 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
-  assert.equal(cet4December2016Sets.every((bundle) => bundle.listeningStatus === "independent"), true);
-  const cet4December2012Sets = cet4.bundles.filter((bundle) => bundle.year === 2012 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
-  assert.equal(cet4December2012Sets.every((bundle) => bundle.listeningStatus === "session" && bundle.sharedAudioFiles.length > 0), true);
-  assert.equal(cet6.bundles.some((bundle) => bundle.year === 1990 && bundle.month === 6), false);
-  const coverage = JSON.parse(coverageText);
-  assert.equal(coverage.discovered, items.length - originalAnswers.size);
-  assert.deepEqual(Object.keys(coverage.byFormat).sort(), ["MP3", "PDF"]);
 });
 
 test("public launch surfaces include trusted metadata, consent, support and abuse protection", async () => {

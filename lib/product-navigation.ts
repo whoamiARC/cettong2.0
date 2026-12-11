@@ -1,8 +1,7 @@
 export const productRoutes = {
-  home: { path: "/", title: "CET通｜历年真题与四六级备考｜完全免费" },
+  home: { path: "/", title: "CET通｜四六级原创练习｜完全免费" },
   practice: { path: "/practice", title: "每日刷题｜CET通" },
   vocabulary: { path: "/vocabulary", title: "四六级大纲词汇｜CET通" },
-  materials: { path: "/materials", title: "四六级真题资料｜CET通" },
   review: { path: "/review", title: "错题复习｜CET通" },
   favorites: { path: "/favorites", title: "我的收藏｜CET通" },
   summary: { path: "/summary", title: "刷题总结｜CET通" },

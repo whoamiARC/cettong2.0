@@ -47,7 +47,8 @@ export async function GET(request: Request) {
     }).from(questions).innerJoin(questionSets, eq(questions.setId, questionSets.id))
       .where(and(...filters))
       .orderBy(asc(questionSets.position), asc(questions.position)).limit(limit);
-    const ids = rows.map((row) => row.id);
+    const approvedRows = rows.filter((row) => !row.materialId && !row.audioMaterialId && findApprovedAiQuestion(row.id));
+    const ids = approvedRows.map((row) => row.id);
     const options = ids.length
       ? await db.select().from(questionOptions).where(inArray(questionOptions.questionId, ids)).orderBy(asc(questionOptions.position))
       : [];
@@ -58,7 +59,7 @@ export async function GET(request: Request) {
       else optionsByQuestion.set(questionId, [{ label, content }]);
     }
     return Response.json({
-      questions: rows.map((row) => ({
+      questions: approvedRows.map((row) => ({
         ...row,
         audioUrl: null,
         wordBank: JSON.parse(row.wordBankJson || "[]"),
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
     const questionId = payload.questionId?.trim() ?? "";
     const answer = payload.answer?.trim() ?? "";
     if (!questionId || !answer) return Response.json({ error: "题目和答案不能为空" }, { status: 400 });
+    if (!findApprovedAiQuestion(questionId)) return Response.json({ error: "题目不存在" }, { status: 404 });
     const db = getDb();
     const [question] = await db.select({
       id: questions.id,

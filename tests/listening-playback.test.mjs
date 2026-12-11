@@ -157,5 +157,5 @@ test("recorded audio also keeps its node across questions, and detaches safely",
   assert.equal(h.context.listeningAudioRef.current, audio); assert.equal(audio.paused, false);
   assert.equal(audio.pauses, initialPauses); assert.equal(audio.currentTime, 20);
   await h.render({ ...recorded, audioSrc: "/two.mp3" }); assert.equal(audio.paused, true);
-  assert.equal((source.match(/<audio ref=\{attachListeningAudio\}/g) ?? []).length, 2);
+  assert.equal((source.match(/<audio ref=\{attachListeningAudio\}/g) ?? []).length, 1);
 });

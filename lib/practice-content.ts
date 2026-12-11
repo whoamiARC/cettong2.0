@@ -27,7 +27,7 @@ export const practiceSections: Array<{ key: PracticeSection; label: string; hint
   { key: "matching", label: "长篇匹配", hint: "段落信息定位", icon: "配", imported: "全资料池" },
   { key: "reading", label: "仔细阅读", hint: "篇章选择题", icon: "阅", imported: "全资料池" },
   { key: "translation", label: "段落翻译", hint: "中译英自评", icon: "译", imported: "全资料池" },
-  { key: "writing", label: "写作训练", hint: "真题 / 模板 / 批改", icon: "写", imported: "全资料池" },
+  { key: "writing", label: "写作训练", hint: "审题 / 表达 / 自评", icon: "写", imported: "全资料池" },
 ];
 
 export const extraQuestions: PracticeQuestion[] = [];
