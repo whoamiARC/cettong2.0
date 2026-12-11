@@ -771,8 +771,8 @@ test("past papers are grouped by year, month and set with companion files", asyn
     readFile(new URL("../public/data/materials.json", import.meta.url), "utf8"),
     readFile(new URL("../public/data/resource-coverage-audit.json", import.meta.url), "utf8"),
   ]);
-  for (const label of ["历年真题套装", "真题文件", "真题原卷", "配套听力", "版权联系"]) assert.match(page, new RegExp(label));
-  assert.doesNotMatch(page, /lazynote\.cn/i);
+  for (const label of ["历年真题套装", "真题文件", "真题原卷", "配套听力", "site-copyright-note"]) assert.match(page, new RegExp(label));
+  assert.doesNotMatch(page, /lazynote\.cn|\/terms#copyright/i);
   assert.doesNotMatch(page, /内容来源已获传播授权|模拟、押题、专项/);
   const { items } = JSON.parse(materialText);
   const { isExamArchiveFile } = await import("../lib/exam-material-policy.mjs");

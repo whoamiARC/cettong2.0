@@ -2260,7 +2260,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         <div><a href="/"><span>通</span><b>CET通</b></a><p>独立的四六级学习工具，不代表考试主办或官方机构。原创练习由 AI 生成并用于学习辅助，请以官方考试信息为准。</p></div>
         <nav aria-label="服务与隐私"><a href="/terms">用户协议</a><a href="/privacy">隐私政策</a><a href="/refund">支持与说明</a><button onClick={copyQQGroup}>QQ群 730715477</button><a href="mailto:support@cettong.com">联系客服</a></nav>
         <small>© 2026 CET通 · www.cettong.com</small>
-        <small className="site-copyright-note">{EXAM_RIGHTS} <a href="/terms#copyright">版权联系</a></small>
+        <small className="site-copyright-note">{EXAM_RIGHTS}</small>
       </footer>
 
       <nav className="mobile-nav" aria-label="主要功能">
