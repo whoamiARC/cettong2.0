@@ -25,6 +25,7 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
   const [notes, setNotes] = useState<WallNote[]>(firstPage?.items ?? []);
   const [sort, setSort] = useState<WallSort>("newest");
   const sortChanged = useRef(false);
+  const localSort = useRef<WallSort | null>(null);
   const [cursor, setCursor] = useState<WallCursor | null>(firstPage?.nextCursor ?? null);
   const [loading, setLoading] = useState(!firstPage);
   const [notice, setNotice] = useState("");
@@ -74,11 +75,11 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
   }, [sort]);
   useEffect(() => {
     let disposed = false;
-    if (!firstPage || sortChanged.current) {
+    if (localSort.current !== sort && (!firstPage || sortChanged.current)) {
       queueMicrotask(() => { if (!disposed) void load(undefined, sortChanged.current ? undefined : initialRead); });
     }
     return () => { disposed = true; activeRequest.current?.abort(); sequence.current += 1; };
-  }, [firstPage, initialRead, load]);
+  }, [firstPage, initialRead, load, sort]);
   useEffect(() => {
     if (cursor === null || loading || busy || loadError) return;
     const timer = window.setTimeout(() => {
@@ -142,6 +143,15 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
           onClick={() => {
             if (sort === option.id) return;
             sortChanged.current = true;
+            if (cursor === null && !loadError) {
+              localSort.current = option.id;
+              setNotes((previous) => [...previous].sort((a, b) =>
+                (option.id === "popular" ? b.reactions - a.reactions : 0) || b.id - a.id
+              ));
+              setSort(option.id);
+              return;
+            }
+            localSort.current = null;
             setCursor(null);
             setLoadError(false);
             setLoading(true);
