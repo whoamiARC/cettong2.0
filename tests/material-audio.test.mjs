@@ -100,6 +100,7 @@ test("real download handlers enforce login and separate playback seek limits fro
     "@/lib/auth": { requireMaterialSession: async () => { if (!authorized) throw new Response(null, { status: 401 }); return { userId: "tester", material: row }; }, jsonError: (error) => error },
     "@/lib/request-security": { enforceRateLimit: async (...args) => rates.push(args) },
     "@/lib/runtime": { runtimeEnv: () => ({ FILES: store.bucket }) },
+    "@/lib/published-exam-materials": { publishedExamMaterial: (id, sourcePath) => id === row.id && (sourcePath === undefined || sourcePath === row.sourcePath) },
     "@/lib/material-audio": { isAudioMaterial }, "@/lib/stream-material": { streamMaterial },
     "@/lib/material-pdf-first-page": { materialPdfFirstPage: async (_request, _bucket, id, source) => {
       previews.push([id, source]);
@@ -107,6 +108,10 @@ test("real download handlers enforce login and separate playback seek limits fro
     } },
   });
   const context = { params: Promise.resolve({ id: "audio" }) };
+  const withdrawn = { params: Promise.resolve({ id: "withdrawn" }) };
+  assert.equal((await subject.GET(request(), withdrawn)).status, 404);
+  assert.equal((await subject.HEAD(request({}, "HEAD"), withdrawn)).status, 404);
+  assert.equal(store.calls.length, 0);
   assert.equal((await subject.GET(request(), context)).status, 401); assert.equal(store.calls.length, 0);
   const previewRequest = new Request(`${request().url}?preview=first-page`);
   assert.equal((await subject.GET(previewRequest, context)).status, 401);

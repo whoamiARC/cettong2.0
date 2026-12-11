@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdir, stat, writeFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { isExamArchiveFile } from "../lib/exam-material-policy.mjs";
 
 const workspace = path.resolve(process.cwd(), "..");
 const roots = [
@@ -94,11 +95,24 @@ function classifySections(filename, relativePath, role, extension) {
 }
 
 const allEntries = [];
+const listeningNotes = [];
 for (const root of roots) {
   for (const absolutePath of await walk(root.path)) {
     const relativePath = path.relative(workspace, absolutePath).replaceAll("\\", "/");
     const extension = path.extname(absolutePath).toLowerCase();
     const filename = path.basename(absolutePath, extension);
+    if (!materialIdByPath.has(relativePath) || !isExamArchiveFile(relativePath)) {
+      if (extension === ".txt" && /听力|音频/.test(filename)) {
+        const info = await stat(absolutePath);
+        if (info.size <= 32 * 1024) listeningNotes.push({
+          exam: root.exam, title: filename, format: "TXT",
+          year: parseNearest(parseYear, filename, relativePath),
+          month: parseNearest(parseMonth, filename, relativePath),
+          noteText: await readFile(absolutePath, "utf8"),
+        });
+      }
+      continue;
+    }
     const info = await stat(absolutePath);
     const role = classifyRole(filename, relativePath, extension);
     const sections = classifySections(filename, relativePath, role, extension);
@@ -205,7 +219,6 @@ function buildExamPaperBundles(exam) {
     && entry.year <= 2026
     && [1, 3, 6, 7, 9, 12].includes(entry.month)
     && ["question", "answer", "audio"].includes(entry.role)
-    && (entry.relativePath.includes("真题+答案解析+听力音频") || entry.relativePath.includes("CET通官网补全"))
     && !entry.relativePath.includes("历年真题大全")
     && !/提示：这份年代过于久远/.test(entry.title)
     && !/模拟|押题|预测/.test(entry.title));
@@ -296,8 +309,11 @@ function buildExamPaperBundles(exam) {
     if (bundle.audioFiles.length) {
       return { listeningStatus: "independent", listeningLabel: "独立听力", listeningNote: "本套有独立听力音频", sharedFromSets: [], sharedAudioFiles: [] };
     }
+    if (bundle.year === 2026) {
+      return { listeningStatus: "missing", listeningLabel: "待核对本套音频", listeningNote: "本套音频尚未核对，不能用同场其他套的录音代替。", sharedFromSets: [], sharedAudioFiles: [] };
+    }
     const oppositeExamPattern = exam === "CET-4" ? /六级|CET\s*-?\s*6/i : /四级|CET\s*-?\s*4/i;
-    const sessionNotes = deduped.filter((entry) => entry.exam === exam
+    const sessionNotes = listeningNotes.filter((entry) => entry.exam === exam
       && entry.year === bundle.year
       && entry.month === bundle.month
       && !oppositeExamPattern.test(entry.title)
@@ -383,7 +399,7 @@ function buildExamPaperBundles(exam) {
         ...listening,
         ...answer,
         fileCount: bundle.questionFiles.length + relatedAudioFiles.length + bundle.answerFiles.length + answer.supplementalAnswerFiles.length,
-        completeness: Number(bundle.questionFiles.length > 0) + Number(listening.listeningStatus !== "missing") + Number(answer.answerStatus !== "missing"),
+        completeness: Number(bundle.questionFiles.length > 0) + Number(listening.listeningStatus !== "missing"),
       };
     })
     .filter((bundle) => bundle.fileCount > 0)
@@ -413,7 +429,7 @@ for (const root of roots) {
     generatedAt: summary.generatedAt,
     exam: root.exam,
     bundleCount: bundles.length,
-    completeBundleCount: bundles.filter((bundle) => bundle.completeness === 3).length,
+    completeBundleCount: bundles.filter((bundle) => bundle.completeness === 2).length,
     supplementedAnswerBundleCount: bundles.filter((bundle) => bundle.answerStatus === "supplemental").length,
     missingAnswerBundleCount: bundles.filter((bundle) => bundle.answerStatus === "missing").length,
     fileCount: bundles.reduce((total, bundle) => total + bundle.fileCount, 0),

@@ -4,6 +4,7 @@ import { runtimeEnv } from "@/lib/runtime";
 import { isAudioMaterial } from "@/lib/material-audio";
 import { streamMaterial } from "@/lib/stream-material";
 import { materialPdfFirstPage } from "@/lib/material-pdf-first-page";
+import { publishedExamMaterial } from "@/lib/published-exam-materials";
 
 function contentType(format: string) {
   if (format === "PDF") return "application/pdf";
@@ -17,8 +18,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const startedAt = performance.now();
   try {
     const { id } = await context.params;
+    if (!publishedExamMaterial(id)) return Response.json({ error: "资料已下架或不存在" }, { status: 404, headers: { "Cache-Control": "no-store" } });
     const { userId, material } = await requireMaterialSession(request, id);
-    if (!material) return Response.json({ error: "资料不存在" }, { status: 404 });
+    if (!material || !publishedExamMaterial(id, material.sourcePath)) return Response.json({ error: "资料不存在" }, { status: 404 });
     const authorizedAt = performance.now();
     const audio = isAudioMaterial(material);
     const query = new URL(request.url).searchParams;
@@ -36,6 +38,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       audio,
       attachment: !audio && query.get("download") === "1",
     });
+    response.headers.set("Cache-Control", "private, no-cache, must-revalidate");
     if (material.format === "PDF") {
       const respondedAt = performance.now();
       response.headers.set("Server-Timing", `app;dur=${Math.round(respondedAt - startedAt)}, session;dur=${Math.round(authorizedAt - startedAt)}, limit;dur=${Math.round(storageStartedAt - authorizedAt)}, storage;dur=${Math.round(respondedAt - storageStartedAt)}`);

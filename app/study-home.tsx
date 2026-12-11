@@ -93,7 +93,7 @@ export default function StudyHome(props: StudyHomeProps) {
       <div className="study-tools-grid">
         <a className="study-tool" href="/vocabulary"><span className="study-tool-icon" aria-hidden="true">Aa<span>VOCABULARY</span></span><h3>单词计划</h3><p>先回忆，再看释义。顺序或随机，按你的习惯来。</p><span className="study-tool-link">开始背词 <i aria-hidden="true">↗</i></span></a>
         <a className="study-tool" href="/review"><span className="study-tool-icon" aria-hidden="true">↺<span>REVISIT</span></span><h3>到期复习 {ready && due > 0 ? <small>{due} 项</small> : null}</h3><p>{!ready ? "正在整理你的复习安排。" : due ? `${dueQuestions} 道错题、${dueWords} 个单词到期了。回顾一次，让知识更牢。` : "把没弄懂的题和不熟的词，变成下一次的进步。"}</p><span className="study-tool-link">查看复习安排 <i aria-hidden="true">↗</i></span></a>
-        <a className="study-tool study-tool-library" href="/materials"><span className="study-tool-icon" aria-hidden="true">↗<span>THE ARCHIVE</span></span><h3>真题资料库</h3><p>原卷、听力与解析按场次整理。全部真题资料免费开放。</p><span className="study-tool-link">查找免费资料 <i aria-hidden="true">↗</i></span></a>
+        <a className="study-tool study-tool-library" href="/materials"><span className="study-tool-icon" aria-hidden="true">↗<span>THE ARCHIVE</span></span><h3>真题资料库</h3><p>按场次查找真题原卷与听力。全部真题资料免费开放。</p><span className="study-tool-link">查找免费资料 <i aria-hidden="true">↗</i></span></a>
       </div>
     </section>
 

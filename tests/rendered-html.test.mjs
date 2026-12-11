@@ -319,7 +319,7 @@ test("server-renders an actionable study home and keeps materials and practice o
   assert.match(html, /今日计划/);
   assert.match(html, /href="\/materials"/);
   assert.doesNotMatch(html, /class="community-hub"/);
-  assert.match(html, /2,339/);
+  assert.match(html, /历年真题原卷与现有配套听力免费开放/);
   const materialsResponse = await render("/materials");
   assert.equal(materialsResponse.status, 200);
   const materialsHtml = await materialsResponse.text();
@@ -364,7 +364,7 @@ test("first-use and material discovery paths have working controls", async () =>
   assert.match(page, /setTrialDone\(\(value\) => value \+ 1\)/);
   assert.match(page, /trialActive && trialDone >= 3/);
   assert.match(page, /openRegistrationAuth/);
-  assert.match(page, /搜索：2023\.06/);
+  assert.match(page, /搜索 2023\.06/);
   assert.match(page, /aria-label="考试级别与口语练习"/);
   assert.match(page, /<strong>四级<\/strong><small>CET-4<\/small>/);
   assert.match(page, /注册免费账号后即可下载/);
@@ -421,8 +421,9 @@ test("full practice mode keeps six sections, annual heatmap and audited material
   assert.match(page, /题型结构/);
   assert.match(page, /studyStorageKey\(storageScope, "activity-details"\)/);
   const audited = JSON.parse(audit);
-  assert.equal(audited.total, 2339);
-  assert.equal(audited.sizeGB, 13.98);
+  const { items, totalSizeGB } = JSON.parse(await readFile(new URL("../public/data/materials.json", import.meta.url), "utf8"));
+  assert.equal(audited.total, items.length);
+  assert.equal(audited.sizeGB, totalSizeGB);
   assert.equal(audited.missing.length, 0);
   assert.equal(audited.sizeMismatches.length, 0);
   assert.equal(audited.complete, true);
@@ -754,15 +755,21 @@ test("high-quality listening uses server TTS and English number pronunciation", 
 });
 
 test("past papers are grouped by year, month and set with companion files", async () => {
-  const [page, catalogScript, cet4Text, cet6Text, siteImportText, coverageText] = await Promise.all([
+  const [page, catalogScript, cet4Text, cet6Text, materialText, coverageText] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../scripts/build-practice-source-catalog.mjs", import.meta.url), "utf8"),
     readFile(new URL("../public/exam-paper-bundles/cet-4.json", import.meta.url), "utf8"),
     readFile(new URL("../public/exam-paper-bundles/cet-6.json", import.meta.url), "utf8"),
-    readFile(new URL("../public/data/cettong-site-import-audit.json", import.meta.url), "utf8"),
+    readFile(new URL("../public/data/materials.json", import.meta.url), "utf8"),
     readFile(new URL("../public/data/resource-coverage-audit.json", import.meta.url), "utf8"),
   ]);
-  for (const label of ["历年真题套装", "全部资料文件", "真题原卷", "配套听力", "答案解析"]) assert.match(page, new RegExp(label));
+  for (const label of ["历年真题套装", "真题文件", "真题原卷", "配套听力", "到懒笔记查看本套听力", "版权联系"]) assert.match(page, new RegExp(label));
+  assert.doesNotMatch(page, /内容来源已获传播授权|模拟、押题、专项/);
+  const { items } = JSON.parse(materialText);
+  const { isExamArchiveFile } = await import("../lib/exam-material-policy.mjs");
+  const published = new Set(items.map((item) => item.id));
+  assert.ok(items.length < 2339);
+  assert.ok(items.every((item) => item.category === "真题" && isExamArchiveFile(item.relativePath)));
   assert.match(page, /materials-hero/);
   assert.match(page, /latest-paper-card/);
   assert.match(page, /<h1 id="materials-hero-title">历年真题<\/h1>/);
@@ -780,7 +787,7 @@ test("past papers are grouped by year, month and set with companion files", asyn
     assert.ok(catalog.summary.availableYears.length > 30);
     assert.ok(Buffer.byteLength(text, "utf8") < 240_000);
     assert.ok(catalog.bundles.some((bundle) => bundle.label === "合订资料"));
-    assert.ok(catalog.bundles.some((bundle) => bundle.year === 2025 && bundle.month === 12 && bundle.setNumber === 1 && bundle.completeness === 3));
+    assert.ok(catalog.bundles.some((bundle) => bundle.year === 2025 && bundle.month === 12 && bundle.setNumber === 1 && bundle.completeness === 2));
     assert.equal(catalog.bundles.every((bundle) => {
       const audioIds = new Set([...bundle.audioFiles, ...bundle.sharedAudioFiles].map((file) => file.id));
       return bundle.fileCount === bundle.questionFiles.length + audioIds.size + bundle.answerFiles.length + bundle.supplementalAnswerFiles.length;
@@ -788,9 +795,9 @@ test("past papers are grouped by year, month and set with companion files", asyn
     assert.equal(catalog.bundles.every((bundle) => ["independent", "shared", "session", "missing"].includes(bundle.listeningStatus)), true);
     assert.equal(catalog.bundles.some((bundle) => bundle.listeningStatus === "unconfirmed"), false);
     assert.equal(catalog.bundles.filter((bundle) => bundle.listeningStatus === "session").every((bundle) => bundle.sharedAudioFiles.length > 0), true);
-    assert.equal(catalog.bundles.every((bundle) => ["complete", "supplemental", "missing"].includes(bundle.answerStatus)), true);
+    assert.ok(catalog.bundles.every((bundle) => !bundle.answerFiles.length && !bundle.supplementalAnswerFiles.length));
     const protectedFiles = catalog.bundles.flatMap((bundle) => [...bundle.questionFiles, ...bundle.audioFiles, ...bundle.answerFiles, ...bundle.supplementalAnswerFiles, ...bundle.sharedAudioFiles]);
-    assert.ok(protectedFiles.filter((file) => file.materialId).length / protectedFiles.length > 0.9);
+    assert.ok(protectedFiles.every((file) => published.has(file.materialId)));
   }
   const cet4 = JSON.parse(cet4Text);
   const cet6 = JSON.parse(cet6Text);
@@ -799,8 +806,6 @@ test("past papers are grouped by year, month and set with companion files", asyn
     assert.deepEqual(june2026Sets.map((bundle) => bundle.setNumber), [1, 2, 3]);
     assert.equal(june2026Sets.every((bundle) => bundle.questionFiles.some((file) => file.combined && /3套全/.test(file.title))), true);
   }
-  const cet4March2023Sets = cet4.bundles.filter((bundle) => bundle.year === 2023 && bundle.month === 3 && [1, 2, 3].includes(bundle.setNumber));
-  assert.equal(cet4March2023Sets.every((bundle) => bundle.supplementalAnswerFiles.some((file) => file.combined && /解析全3套/.test(file.title))), true);
   const cet4December2017Sets = cet4.bundles.filter((bundle) => bundle.year === 2017 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
   assert.equal(cet4December2017Sets.every((bundle) => bundle.questionFiles.length > 0), true);
   const cet4June2024Set3 = cet4.bundles.find((bundle) => bundle.year === 2024 && bundle.month === 6 && bundle.setNumber === 3);
@@ -810,29 +815,16 @@ test("past papers are grouped by year, month and set with companion files", asyn
   assert.equal(cet6June2025Set3.listeningStatus, "shared");
   assert.equal(cet6June2025Set3.listeningLabel, "共用第2套");
   const cet6June2026Set2 = cet6.bundles.find((bundle) => bundle.year === 2026 && bundle.month === 6 && bundle.setNumber === 2);
-  assert.equal(cet6June2026Set2.listeningStatus, "session");
-  assert.equal(cet6June2026Set2.sharedAudioFiles.length, 1);
+  assert.equal(cet6June2026Set2.listeningStatus, "missing");
+  assert.equal(cet6June2026Set2.sharedAudioFiles.length, 0);
   const cet4December2016Sets = cet4.bundles.filter((bundle) => bundle.year === 2016 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
   assert.equal(cet4December2016Sets.every((bundle) => bundle.listeningStatus === "independent"), true);
   const cet4December2012Sets = cet4.bundles.filter((bundle) => bundle.year === 2012 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
   assert.equal(cet4December2012Sets.every((bundle) => bundle.listeningStatus === "session" && bundle.sharedAudioFiles.length > 0), true);
   assert.equal(cet6.bundles.some((bundle) => bundle.year === 1990 && bundle.month === 6), false);
-  assert.ok(cet4.bundles.filter((bundle) => bundle.answerStatus === "supplemental").length >= 18);
-  assert.ok(cet6.bundles.filter((bundle) => bundle.answerStatus === "supplemental").length >= 9);
-  assert.ok(cet4.summary.missingAnswerBundleCount < 47);
-  assert.ok(cet6.summary.missingAnswerBundleCount < 39);
   const coverage = JSON.parse(coverageText);
-  assert.equal(coverage.discovered, 2375);
-  for (const format of ["PDF", "DOC", "DOCX", "RTF", "JPG", "PNG", "LRC", "MP3", "XLS"]) assert.ok(coverage.byFormat[format] > 0);
-  assert.ok(coverage.exams["CET-4"].practice.reading.questionSources > 250);
-  assert.ok(coverage.exams["CET-6"].practice.writing.questionSources > 300);
-  const siteImport = JSON.parse(siteImportText);
-  assert.equal(siteImport.source, "https://www.cettong.cn");
-  assert.equal(siteImport.importedFiles, 37);
-  assert.ok(siteImport.downloadedBytes > 80_000_000);
-  assert.equal(siteImport.imported.every((item) => item.sourceUrl.startsWith("https://www.cettong.cn/library/")), true);
-  assert.equal(siteImport.failures.length, 1);
-  assert.match(siteImport.failures[0].sourceUrl, /cet6\/2023_03_1\/answer\.pdf$/);
+  assert.equal(coverage.discovered, items.length);
+  assert.deepEqual(Object.keys(coverage.byFormat).sort(), ["MP3", "PDF"]);
 });
 
 test("public launch surfaces include trusted metadata, consent, support and abuse protection", async () => {

@@ -1,25 +1,17 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
+import { isExamArchiveFile, summarizeExamMaterials } from "../lib/exam-material-policy.mjs";
 
 const projectRoot = process.cwd();
 const sourceRoot = path.resolve(projectRoot, "..");
 const outputPath = path.join(projectRoot, "public", "data", "materials.json");
 const allowedRoots = new Set(["四级", "六级"]);
-
-function getCategory(relativePath) {
-  if (/真题/.test(relativePath)) return "真题";
-  if (/模拟/.test(relativePath)) return "模拟卷";
-  if (/押题|预测/.test(relativePath)) return "预测押题";
-  if (/听力/.test(relativePath)) return "听力";
-  if (/词汇|单词|默写/.test(relativePath)) return "词汇";
-  if (/写作|作文/.test(relativePath)) return "写作";
-  if (/翻译/.test(relativePath)) return "翻译";
-  if (/选词填空/.test(relativePath)) return "选词填空";
-  if (/仔细阅读/.test(relativePath)) return "仔细阅读";
-  if (/长篇阅读/.test(relativePath)) return "长篇阅读";
-  if (/阅读/.test(relativePath)) return "阅读";
-  return "其他";
-}
+const previous = JSON.parse(await fs.readFile(outputPath, "utf8").catch((error) => {
+  if (error.code === "ENOENT") return '{"items":[]}';
+  throw error;
+}));
+const existingIds = new Map(previous.items.map((item) => [item.relativePath, item.id]));
 
 function getFormat(extension) {
   if (extension === ".pdf") return "PDF";
@@ -44,13 +36,14 @@ async function walk(directory, exam, items) {
       continue;
     }
     if (!entry.isFile()) continue;
-    const stat = await fs.stat(absolutePath);
     const relativePath = path.relative(sourceRoot, absolutePath).replaceAll("\\", "/");
+    if (!isExamArchiveFile(relativePath)) continue;
+    const stat = await fs.stat(absolutePath);
     const extension = path.extname(entry.name).toLowerCase();
     items.push({
-      id: `${exam.toLowerCase()}-${items.length + 1}`,
+      id: existingIds.get(relativePath) ?? `${exam.toLowerCase()}-${createHash("sha256").update(relativePath).digest("hex").slice(0, 16)}`,
       exam,
-      category: getCategory(relativePath),
+      category: "真题",
       format: getFormat(extension),
       year: getYear(relativePath),
       title: path.basename(entry.name, extension),
@@ -71,24 +64,7 @@ items.sort((a, b) => {
   return a.title.localeCompare(b.title, "zh-CN");
 });
 
-const categoryCounts = {};
-const formatCounts = {};
-const examCounts = {};
-let totalBytes = 0;
-for (const item of items) {
-  categoryCounts[item.category] = (categoryCounts[item.category] ?? 0) + 1;
-  formatCounts[item.format] = (formatCounts[item.format] ?? 0) + 1;
-  examCounts[item.exam] = (examCounts[item.exam] ?? 0) + 1;
-  totalBytes += item.size;
-}
-
-const payload = {
-  generatedAt: "2026-08-14",
-  total: items.length,
-  totalSizeGB: Number((totalBytes / 1024 / 1024 / 1024).toFixed(2)),
-  summary: { exams: examCounts, categories: categoryCounts, formats: formatCounts },
-  items,
-};
+const payload = summarizeExamMaterials(items, new Date().toISOString());
 
 await fs.mkdir(path.dirname(outputPath), { recursive: true });
 await fs.writeFile(outputPath, `${JSON.stringify(payload)}\n`, "utf8");

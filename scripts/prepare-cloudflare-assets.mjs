@@ -16,6 +16,14 @@ await Promise.all(legacyPaperAudio.map(async (filename) => {
 }));
 
 const clientDirectory = path.resolve(import.meta.dirname, "..", "dist", "client");
+const internalReports = ["cettong-site-import-audit.json", "ingestion-status.json", "material-audit.json", "resource-coverage-audit.json", "vocabulary-audit.json"];
+const withdrawnPreviewNames = ["cet4-mock-01", "cet4-predict-01", "cet6-mock-01", "cet6-predict-01"];
+await Promise.all([
+  ...internalReports.map((file) => rm(path.join(clientDirectory, "data", file), { force: true })),
+  ...withdrawnPreviewNames.flatMap((name) => ["png", "webp"].map((extension) =>
+    rm(path.join(clientDirectory, "previews", `${name}.${extension}`), { force: true })
+  )),
+]);
 const practiceDirectory = path.join(clientDirectory, "practice-data");
 const questions = JSON.stringify(approvedAiQuestions);
 const revision = createHash("sha256").update(questions).digest("hex");
