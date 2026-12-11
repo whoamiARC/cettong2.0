@@ -1,10 +1,13 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { WallNote, WallPage } from "@/lib/message-wall-data";
 import { canReadAhead, fetchWallPage, startWallRead, wallPageUrl, type WallCursor, type WallRead, type WallSort } from "./message-wall-client";
 
 const categories = [{ id: "today", label: "今日小进步" }, { id: "wish", label: "考前心愿" }, { id: "cheer", label: "给你打气" }];
 const colors = [{ id: "yellow", label: "奶黄" }, { id: "pink", label: "浅粉" }, { id: "blue", label: "雾蓝" }, { id: "green", label: "浅绿" }];
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 const noteTime = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
   month: "numeric",
@@ -21,6 +24,7 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
   initialRead?: WallRead;
   onRegister: () => void;
 }) {
+  const interactive = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const [firstPage] = useState(() => initialPage ?? initialRead?.page);
   const [notes, setNotes] = useState<WallNote[]>(firstPage?.items ?? []);
   const [sort, setSort] = useState<WallSort>("newest");
@@ -139,7 +143,7 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
     </header>
     <div className="wall-sort" role="group" aria-label="留言排序">
       {([{ id: "newest", label: "最新发布" }, { id: "popular", label: "点赞最多" }] as const).map((option) =>
-        <button key={option.id} type="button" aria-pressed={sort === option.id} disabled={!authReady || busy || loading}
+        <button key={option.id} type="button" aria-pressed={sort === option.id} disabled={!interactive || busy || loading}
           onClick={() => {
             if (sort === option.id) return;
             sortChanged.current = true;
@@ -171,7 +175,7 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
       {!notes.length && !loading && !loadError ? <div className="wall-empty"><span aria-hidden="true">✎</span><h2>第一张纸条，留给你。</h2><p>今天记住的一个词，也值得贴在这里。</p><button disabled={!authReady} onClick={writeNote}>写下第一句 →</button></div> : null}
       {!notes.length && loading ? <p className="wall-empty">正在展开大家的纸条…</p> : null}
     </div>
-    <div className="wall-bottom"><p role="status">{notice}</p>{loadError ? <button onClick={() => void load(retryCursor.current)}>重新加载</button> : cursor ? <button disabled={!authReady || loading || busy} onClick={() => void load(cursor)}>{loading ? "正在展开…" : "再看看其他纸条 ↓"}</button> : null}</div>
+    <div className="wall-bottom"><p role="status">{notice}</p>{loadError ? <button onClick={() => void load(retryCursor.current)}>重新加载</button> : cursor ? <button disabled={!interactive || loading || busy} onClick={() => void load(cursor)}>{loading ? "正在展开…" : "再看看其他纸条 ↓"}</button> : null}</div>
     <dialog ref={dialogRef} className={`wall-compose paper-${color}`} aria-labelledby="wall-compose-title" onCancel={(event) => { event.preventDefault(); if (!busy) setComposing(false); }}>
       <form onSubmit={(event) => { event.preventDefault(); if (!requestId.current) requestId.current = crypto.randomUUID(); void act({ action: "create", body, color, category, requestId: requestId.current }); }}>
         <header><h2 id="wall-compose-title">把这一刻贴下来。</h2><button type="button" disabled={busy} aria-label="关闭留言编辑" onClick={() => setComposing(false)}>×</button></header>
