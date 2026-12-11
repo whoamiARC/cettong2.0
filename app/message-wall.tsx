@@ -116,7 +116,7 @@ export default function MessageWall({ userId, authReady, initialPage, onRegister
     </header>
     <div className="wall-sort" role="group" aria-label="留言排序">
       {([{ id: "newest", label: "最新发布" }, { id: "popular", label: "点赞最多" }] as const).map((option) =>
-        <button key={option.id} type="button" aria-pressed={sort === option.id} disabled={busy || loading}
+        <button key={option.id} type="button" aria-pressed={sort === option.id} disabled={!authReady || busy || loading}
           onClick={() => {
             if (sort === option.id) return;
             sortChanged.current = true;
@@ -140,7 +140,7 @@ export default function MessageWall({ userId, authReady, initialPage, onRegister
       {!notes.length && !loading && !loadError ? <div className="wall-empty"><span aria-hidden="true">✎</span><h2>第一张纸条，留给你。</h2><p>今天记住的一个词，也值得贴在这里。</p><button disabled={!authReady} onClick={writeNote}>写下第一句 →</button></div> : null}
       {!notes.length && loading ? <p className="wall-empty">正在展开大家的纸条…</p> : null}
     </div>
-    <div className="wall-bottom"><p role="status">{notice}</p>{loadError ? <button onClick={() => void load(retryCursor.current)}>重新加载</button> : cursor ? <button disabled={loading || busy} onClick={() => void load(cursor)}>{loading ? "正在展开…" : "再看看其他纸条 ↓"}</button> : null}</div>
+    <div className="wall-bottom"><p role="status">{notice}</p>{loadError ? <button onClick={() => void load(retryCursor.current)}>重新加载</button> : cursor ? <button disabled={!authReady || loading || busy} onClick={() => void load(cursor)}>{loading ? "正在展开…" : "再看看其他纸条 ↓"}</button> : null}</div>
     <dialog ref={dialogRef} className={`wall-compose paper-${color}`} aria-labelledby="wall-compose-title" onCancel={(event) => { event.preventDefault(); if (!busy) setComposing(false); }}>
       <form onSubmit={(event) => { event.preventDefault(); if (!requestId.current) requestId.current = crypto.randomUUID(); void act({ action: "create", body, color, category, requestId: requestId.current }); }}>
         <header><h2 id="wall-compose-title">把这一刻贴下来。</h2><button type="button" disabled={busy} aria-label="关闭留言编辑" onClick={() => setComposing(false)}>×</button></header>
