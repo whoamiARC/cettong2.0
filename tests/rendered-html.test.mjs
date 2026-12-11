@@ -125,7 +125,7 @@ test("the exam pack replaces appreciation only on its Shanghai campaign day", as
   clock.mock.mockImplementation(() => Date.parse("2026-12-13T00:00:00+08:00"));
   const expired = await (await render("/")).text();
   assert.match(expired, /id="exam-pack"/);
-  assert.doesNotMatch(expired, /限时两天！|先到先得/);
+  assert.doesNotMatch(expired, /限时一天！|先到先得/);
 });
 
 test("homepage displays the appreciation code and shared navigation opens the same code", async (t) => {
