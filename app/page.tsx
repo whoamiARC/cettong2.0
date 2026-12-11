@@ -2229,7 +2229,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
             </div>
           </section>
           <aside className="material-access-banner unlocked"><div><span>免</span><p><b>全部真题资料免费开放</b><small>原卷与已收录的配套听力可免费查看；注册免费账号后即可下载完整文件。</small></p></div>{auth.current ? <em>已登录 · 免费下载</em> : <button onClick={requestFreeAccountForMaterial}>免费注册后下载</button>}</aside>
-          <p className="listening-note">2026 年 6 月听力可在对应套卷查看收录状态，已核对的外部听力入口会标明来源。</p>
+          <p className="listening-note">2026 年 6 月听力的收录情况请查看对应套卷。</p>
           <div className="library-mode-switch" aria-label="选择资料浏览方式">
             <button className={libraryMode === "papers" ? "active" : ""} onClick={() => setLibraryMode("papers")}><span>推荐</span><b>历年真题套装</b><small>按场次查看原卷与已收录听力</small></button>
             <button className={libraryMode === "files" ? "active" : ""} onClick={() => setLibraryMode("files")}><span>完整</span><b>真题文件</b><small>按关键词找试卷或听力</small></button>
@@ -2260,7 +2260,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         <div><a href="/"><span>通</span><b>CET通</b></a><p>独立的四六级学习工具，不代表考试主办或官方机构。原创练习由 AI 生成并用于学习辅助，请以官方考试信息为准。</p></div>
         <nav aria-label="服务与隐私"><a href="/terms">用户协议</a><a href="/privacy">隐私政策</a><a href="/refund">支持与说明</a><button onClick={copyQQGroup}>QQ群 730715477</button><a href="mailto:support@cettong.com">联系客服</a></nav>
         <small>© 2026 CET通 · www.cettong.com</small>
-        <small>{EXAM_RIGHTS} <a href="/terms#copyright">版权联系</a></small>
+        <small className="site-copyright-note">{EXAM_RIGHTS} <a href="/terms#copyright">版权联系</a></small>
       </footer>
 
       <nav className="mobile-nav" aria-label="主要功能">
@@ -2398,8 +2398,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
             <section className={`listening-bundle-section ${paperBundlePreview.listeningStatus}`}>
               <div className="bundle-file-title"><span>听</span><div><h3>配套听力</h3><small className={`listening-status ${paperBundlePreview.listeningStatus}`}>{paperBundlePreview.listeningLabel}</small></div></div>
               <p className="listening-note">{paperBundlePreview.listeningNote}</p>
-              {paperBundlePreview.year === 2026 && paperBundlePreview.month === 6 && (paperBundlePreview.setNumber === 1 || paperBundlePreview.setNumber === 2) ? <p className="listening-note"><a href={"https://english-exam.lazynote.cn/" + (paperBundlePreview.exam === "CET-4" ? "cet4" : "cet6") + "/paper/2026-06-" + paperBundlePreview.setNumber + "/listening/"} target="_blank" rel="noopener noreferrer">到懒笔记查看本套听力 ↗</a></p> : null}
-              {paperBundleAudioFiles.length ? <div className="bundle-audio-list">{paperBundleAudioFiles.map((file) => <div key={`${file.id}-${file.sourceSetNumber ?? "own"}`}><span><b>{file.sourceSetNumber ? `第${file.sourceSetNumber}套 · ` : ""}{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span>{auth.current && file.materialId ? <MaterialAudioPlayer key={file.materialId} materialId={file.materialId} title={file.title} /> : file.materialId ? <button className="locked-audio" onClick={requestFreeAccountForMaterial}>免费注册后播放 →</button> : <button className="locked-audio" disabled>音频正在入库</button>}</div>)}</div> : <p className="bundle-empty">当前资料库尚未收录本场听力音频，已加入明确的补充清单。</p>}
+              {paperBundleAudioFiles.length ? <div className="bundle-audio-list">{paperBundleAudioFiles.map((file) => <div key={`${file.id}-${file.sourceSetNumber ?? "own"}`}><span><b>{file.sourceSetNumber ? `第${file.sourceSetNumber}套 · ` : ""}{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span>{auth.current && file.materialId ? <MaterialAudioPlayer key={file.materialId} materialId={file.materialId} title={file.title} /> : file.materialId ? <button className="locked-audio" onClick={requestFreeAccountForMaterial}>免费注册后播放 →</button> : <button className="locked-audio" disabled>音频正在入库</button>}</div>)}</div> : <p className="bundle-empty">这套试卷暂未提供可播放的音频。</p>}
             </section>
           </div>
           <footer><span>{auth.current ? "免费账号校验后按需加载资料" : "注册免费账号后即可下载全部资料"}</span><button className={auth.current ? "" : "modal-member-cta"} onClick={auth.current ? () => setPaperBundlePreview(null) : requestFreeAccountForMaterial}>{auth.current ? "继续看其他套题" : "免费注册并下载"}</button></footer>

@@ -133,7 +133,7 @@ test("mobile bar has seven readable items and shared safe-area offsets", async (
   assert.match(css, /\.premium-shell\.mobile-nav\{display:grid;grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
   assert.match(css, /bottom:calc\(var\(--mobile-nav-height\)\+env\(safe-area-inset-bottom\)\)/);
   assert.match(css, /padding-bottom:calc\(var\(--mobile-nav-height\)\+30px\+env\(safe-area-inset-bottom\)\)/);
-  assert.match(css, /font-size:clamp\(\.75rem,3\.6vw,\.875rem\)/);
+  assert.match(css, /box-sizing:border-box;width:100%;min-height:calc\(var\(--mobile-nav-height\)\+env\(safe-area-inset-bottom\)\)/);
 });
 
 test("the exam pack replaces appreciation only on its Shanghai campaign day", async (t) => {
@@ -771,7 +771,8 @@ test("past papers are grouped by year, month and set with companion files", asyn
     readFile(new URL("../public/data/materials.json", import.meta.url), "utf8"),
     readFile(new URL("../public/data/resource-coverage-audit.json", import.meta.url), "utf8"),
   ]);
-  for (const label of ["历年真题套装", "真题文件", "真题原卷", "配套听力", "到懒笔记查看本套听力", "版权联系"]) assert.match(page, new RegExp(label));
+  for (const label of ["历年真题套装", "真题文件", "真题原卷", "配套听力", "版权联系"]) assert.match(page, new RegExp(label));
+  assert.doesNotMatch(page, /lazynote\.cn/i);
   assert.doesNotMatch(page, /内容来源已获传播授权|模拟、押题、专项/);
   const { items } = JSON.parse(materialText);
   const { isExamArchiveFile } = await import("../lib/exam-material-policy.mjs");
@@ -825,6 +826,10 @@ test("past papers are grouped by year, month and set with companion files", asyn
   const cet6June2026Set2 = cet6.bundles.find((bundle) => bundle.year === 2026 && bundle.month === 6 && bundle.setNumber === 2);
   assert.equal(cet6June2026Set2.listeningStatus, "missing");
   assert.equal(cet6June2026Set2.sharedAudioFiles.length, 0);
+  const cet6June2026Set3 = cet6.bundles.find((bundle) => bundle.year === 2026 && bundle.month === 6 && bundle.setNumber === 3);
+  assert.equal(cet6June2026Set3.listeningStatus, "shared");
+  assert.deepEqual(cet6June2026Set3.sharedFromSets, [1]);
+  assert.deepEqual(cet6June2026Set3.sharedAudioFiles.map((file) => file.sourceSetNumber), [1]);
   const cet4December2016Sets = cet4.bundles.filter((bundle) => bundle.year === 2016 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
   assert.equal(cet4December2016Sets.every((bundle) => bundle.listeningStatus === "independent"), true);
   const cet4December2012Sets = cet4.bundles.filter((bundle) => bundle.year === 2012 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));

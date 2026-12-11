@@ -310,7 +310,29 @@ function buildExamPaperBundles(exam) {
       return { listeningStatus: "independent", listeningLabel: "独立听力", listeningNote: "本套有独立听力音频", sharedFromSets: [], sharedAudioFiles: [] };
     }
     if (bundle.year === 2026) {
-      return { listeningStatus: "missing", listeningLabel: "待核对本套音频", listeningNote: "本套音频尚未核对，不能用同场其他套的录音代替。", sharedFromSets: [], sharedAudioFiles: [] };
+      const isJuneThirdSet = bundle.month === 6 && bundle.setNumber === 3;
+      if (isJuneThirdSet && exam === "CET-6") {
+        // Both independent listening indexes map the June 2026 CET-6 third paper to Set 1.
+        const sharedAudioFiles = sessionAudioFiles.filter((file) => file.sourceSetNumber === 1);
+        if (sharedAudioFiles.length) {
+          return {
+            listeningStatus: "shared",
+            listeningLabel: "共用第1套",
+            listeningNote: "本套共用第 1 套听力。练习时请留意题目和选项顺序。",
+            sharedFromSets: [1],
+            sharedAudioFiles,
+          };
+        }
+      }
+      return {
+        listeningStatus: "missing",
+        listeningLabel: "音频待补充",
+        listeningNote: isJuneThirdSet
+          ? "本场只有两套听力，第 3 套与同场其他套卷共用录音。对应音频待补充。"
+          : "本套录音待补充。",
+        sharedFromSets: [],
+        sharedAudioFiles: [],
+      };
     }
     const oppositeExamPattern = exam === "CET-4" ? /六级|CET\s*-?\s*6/i : /四级|CET\s*-?\s*4/i;
     const sessionNotes = listeningNotes.filter((entry) => entry.exam === exam
