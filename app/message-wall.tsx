@@ -183,8 +183,8 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
         <label htmlFor="wall-body">你的留言</label><textarea id="wall-body" required value={body} disabled={busy} onChange={(event) => { setBody(event.target.value); requestId.current = ""; }} placeholder={category === "wish" ? "考完那天，我想对自己说…" : category === "cheer" ? "送给今天也在努力的你…" : "今天，我终于…"} rows={5} />
         <div className="wall-word-count">{Array.from(body.trim()).length} / 160</div>
         <fieldset disabled={busy}><legend>选一张纸</legend><div className="wall-colors">{colors.map((item) => <button type="button" key={item.id} className={`paper-${item.id}`} aria-label={item.label} aria-pressed={color === item.id} onClick={() => { setColor(item.id); requestId.current = ""; }}>{color === item.id ? "✓" : ""}</button>)}</div></fieldset>
-        <p className="wall-compose-hint">留言会公开展示你的昵称。请友善交流，避免留下联系方式和个人隐私。</p>
-        <p role="status">{notice}</p><button className="wall-submit" disabled={busy || !body.trim() || Array.from(body.trim()).length > 160}>{busy ? "正在贴上墙…" : "贴到留言墙 ↗"}</button>
+        <p id="wall-public-disclosure" className="wall-compose-hint">留言正文、昵称、发布时间和点赞数会公开展示。请勿填写手机号、微信号或他人的个人信息。 <a href="/privacy#message-wall" target="_blank" rel="noopener noreferrer">公开范围与删除说明</a></p>
+        <p role="status">{notice}</p><button className="wall-submit" aria-describedby="wall-public-disclosure" disabled={busy || !body.trim() || Array.from(body.trim()).length > 160}>{busy ? "正在贴上墙…" : "同意公开并发布"}</button>
       </form>
     </dialog>
   </section>;

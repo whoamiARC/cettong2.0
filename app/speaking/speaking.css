@@ -81,3 +81,5 @@
   .speaking-material,.speaking-review{padding:20px 16px}
   .speaking-passage{font-size:19px}.speaking-feedback{grid-template-columns:1fr}
 }
+
+.speaking-submit{margin:14px 0}.speaking-submit p,.speaking-review-dialog #speaking-complete-caption{font-size:13px;line-height:1.65}.speaking-submit a,.speaking-review-dialog #speaking-complete-caption a{text-decoration:underline;text-underline-offset:3px}

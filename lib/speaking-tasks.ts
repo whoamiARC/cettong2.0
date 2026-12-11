@@ -1,6 +1,8 @@
 import { speakingReadingBank } from "./speaking-reading-bank.ts";
 import { speakingStatementBank } from "./speaking-statement-bank.ts";
 
+export const SPEAKING_CONSENT_VERSION = "2026-12-11";
+
 type SpeakingTaskBase = {
   id: string;
   title: string;

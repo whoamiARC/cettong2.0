@@ -394,14 +394,14 @@ test("past-paper downloads require only a free registered account", async () => 
     readFile(new URL("../app/terms/page.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(page, /免费查看这一套 →/);
-  assert.match(page, /注册免费账号，领取本套完整资料/);
+  assert.match(page, /原卷与已收录听力按套整理，注册免费账号后可下载/);
   assert.match(page, /className="mobile-member-cta"/);
   assert.doesNotMatch(page, /免费预览 →|先看看是否适合你/);
   assert.match(page, /materialDownloadUrl/);
   assert.match(page, /locked-file/);
   assert.match(page, /免费注册后下载 →/);
   assert.match(page, /免费注册后播放 →/);
-  assert.match(page, /免费注册并下载 →/);
+  assert.match(page, /免费注册并下载/);
   assert.doesNotMatch(page, /requestMaterialMembership|memberMaterialUrl|开通会员下载/);
   assert.match(page, /查看 \/ 下载 →/);
   assert.doesNotMatch(page, /href=\{file\.localUrl\}|src=\{file\.localUrl\}/);
@@ -908,4 +908,16 @@ test("homepage shows a real privacy-preserving active learner count", async () =
   assert.match(schema, /active_learners/);
   assert.match(migration, /CREATE INDEX `active_learners_seen_idx`/);
   assert.match(styles, /activeLearnerPulse/);
+});
+
+test("June exam explanations are linked to six different papers and contain all reading questions", async () => {
+  const index = JSON.parse(await readFile(new URL("../lib/content/exam-explanations.json", import.meta.url), "utf8"));
+  const ids = [4, 6].flatMap((level) => [1, 2, 3].map((set) => "cet-" + level + "-2026-6-" + set));
+  assert.deepEqual(Object.keys(index), ids);
+  for (const id of ids) {
+    const html = await readFile(new URL("../public" + index[id], import.meta.url), "utf8");
+    assert.match(html, /DeepSeek AI 生成/);
+    assert.deepEqual([...html.matchAll(/<li value="(\d+)">/g)].map((match) => Number(match[1])),
+      Array.from({ length: 30 }, (_, i) => i + 26));
+  }
 });

@@ -3,7 +3,7 @@ import { generateSpeakingFeedback, transcribeSpeakingAudio } from "@/lib/deepsee
 import { assertSameOrigin, enforceRateLimit } from "@/lib/request-security";
 import { runtimeEnv } from "@/lib/runtime";
 import { getSpeakingCredits, spendSpeakingCredit } from "@/lib/speaking-credits";
-import { SPEAKING_ASR_MAX_BYTES, SPEAKING_PRACTICE_LINE_MAX, speakingSentences, speakingTasks, type SpeakingFeedback } from "@/lib/speaking-tasks";
+import { SPEAKING_ASR_MAX_BYTES, SPEAKING_CONSENT_VERSION, SPEAKING_PRACTICE_LINE_MAX, speakingSentences, speakingTasks, type SpeakingFeedback } from "@/lib/speaking-tasks";
 import { readingFeedback } from "@/lib/speaking-reading-feedback";
 import { signSpeakingSpeech } from "@/lib/speaking-speech-proof";
 
@@ -64,6 +64,9 @@ export async function POST(request: Request) {
     const { user } = await requireSession(request);
     const task = speakingTasks.find((item) => item.id === new URL(request.url).searchParams.get("task"));
     if (!task) return failure("找不到这道口语题，请回到练习页重试。", 404);
+    if (request.headers.get("x-cettong-speaking-consent") !== SPEAKING_CONSENT_VERSION) {
+      return failure("请刷新练习页，阅读录音处理说明并选择同意后再提交。", 403);
+    }
     const mimeType = request.headers.get("content-type")?.split(";")[0].trim() ?? "";
     if (mimeType !== "audio/wav") return failure("请刷新口语练习页，再提交录音批改。", 415);
     if (Number(request.headers.get("content-length")) > SPEAKING_ASR_MAX_BYTES) return failure("AI 批改支持最长 2 分钟的录音。", 413);

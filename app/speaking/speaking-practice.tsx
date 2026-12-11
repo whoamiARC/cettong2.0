@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SPEAKING_RECORDING_MAX_BYTES, speakingAudioExtensions, speakingAudioTypes, speakingSentences, speakingTasks, type SpeakingFeedback, type SpeakingTask } from "@/lib/speaking-tasks";
+import { SPEAKING_CONSENT_VERSION, SPEAKING_RECORDING_MAX_BYTES, speakingAudioExtensions, speakingAudioTypes, speakingSentences, speakingTasks, type SpeakingFeedback, type SpeakingTask } from "@/lib/speaking-tasks";
 import type { SpeakingCreditBalance } from "@/lib/speaking-credits";
 import { encodeSpeakingWav } from "./speaking-wav";
 
@@ -12,6 +12,7 @@ const formatTime = (seconds: number) => {
   const whole = Math.floor(seconds);
   return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
 };
+const feedbackDisclosure = "同意提交后，CET通 会将本次录音发给 DeepSeek 转写。六级陈述还会发送转写文本获取反馈。回听只在本机进行。";
 const recorderFormats = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
 
 async function prepareReplay(clip: Blob, durationMs: number) {
@@ -373,7 +374,7 @@ export default function SpeakingPractice({ initialExam }: { initialExam: Speakin
       });
       if (!audio || controller.signal.aborted) return;
       const response = await fetch(`/api/speaking/feedback?task=${encodeURIComponent(task.id)}`, {
-        method: "POST", headers: { "content-type": audio.type }, body: audio, signal: controller.signal,
+        method: "POST", headers: { "content-type": audio.type, "x-cettong-speaking-consent": SPEAKING_CONSENT_VERSION }, body: audio, signal: controller.signal,
       });
       const result = await response.json().catch(() => ({})) as SpeakingFeedback & { error?: string; balance?: SpeakingCreditBalance | null };
       if (controller.signal.aborted) return;
@@ -542,7 +543,10 @@ export default function SpeakingPractice({ initialExam }: { initialExam: Speakin
         </div>
         {replayError ? <p className="speaking-error" role="alert">{replayError}</p> : null}
       </div> : null}
-      {(!feedback || feedback.practiceOnly) && !needsCredits ? <button type="button" className="speaking-start" disabled={sending} onClick={() => void getFeedback()}>{sending ? "正在转写和批改…" : error || feedback?.practiceOnly ? "重试 AI 反馈" : "提交录音，获取 AI 反馈"}</button> : null}
+      {(!feedback || feedback.practiceOnly) && !needsCredits ? <div className="speaking-submit">
+        <p id="speaking-submit-disclosure">{feedbackDisclosure} <a href="/privacy#speaking" target="_blank" rel="noopener noreferrer">录音隐私说明</a></p>
+        <button type="button" className="speaking-start" aria-describedby="speaking-submit-disclosure" disabled={sending} onClick={() => void getFeedback()}>{sending ? "正在转写和批改…" : error || feedback?.practiceOnly ? "同意并重试 AI 批改" : "同意并提交 AI 批改"}</button>
+      </div> : null}
       {credits ? <div className="speaking-credit-options">
         {needsLogin ? <>
           <p>注册或登录后，每天可免费 AI 批改 1 次。</p>
@@ -575,10 +579,10 @@ export default function SpeakingPractice({ initialExam }: { initialExam: Speakin
       {transcript ? <details><summary>查看英语转写</summary><p lang="en">{transcript}</p></details> : null}
       <dialog ref={reviewDialog} className="speaking-review-dialog" aria-labelledby="speaking-complete-title" aria-describedby="speaking-complete-caption">
         <h2 id="speaking-complete-title">录音完成</h2>
-        <p id="speaking-complete-caption">可以现在回听，也可以把这段录音交给 AI 批改。</p>
+        <p id="speaking-complete-caption">{feedbackDisclosure} <a href="/privacy#speaking" target="_blank" rel="noopener noreferrer">录音隐私说明</a></p>
         <div className="speaking-dialog-actions">
           <button type="button" className="speaking-secondary" onClick={() => openReview("play")}>回听录音</button>
-          <button type="button" className="speaking-start" onClick={() => openReview("feedback")}>AI 批改</button>
+          <button type="button" className="speaking-start" onClick={() => openReview("feedback")}>同意并提交 AI 批改</button>
         </div>
         <button type="button" className="speaking-dialog-dismiss" onClick={() => openReview()}>稍后</button>
       </dialog>

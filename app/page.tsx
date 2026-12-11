@@ -26,6 +26,7 @@ import type { WallSnapshot } from "@/lib/message-wall-data";
 import { useWallReadAhead, type WallRead } from "./message-wall-client";
 import MessageWall from "./message-wall";
 import { EXAM_RIGHTS } from "@/lib/site";
+import publishedExplanations from "@/lib/content/exam-explanations.json";
 import { productRoutes, productViewForPath, type ProductView } from "@/lib/product-navigation";
 
 const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
@@ -1995,6 +1996,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const passageParagraphs = question.context?.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean) ?? [];
 
   const sourcePreviewImage = sourceImagePreview?.images[sourceImagePreview.index];
+  const paperBundleExplanation = paperBundlePreview
+    ? (publishedExplanations as Record<string, string>)[paperBundlePreview.id]
+    : undefined;
   const paperBundleAudioFiles = paperBundlePreview
     ? paperBundlePreview.listeningStatus === "independent"
       ? paperBundlePreview.audioFiles
@@ -2379,17 +2383,13 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       </MaterialAudioDialog> : null}
 
       {paperBundlePreview ? <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPaperBundlePreview(null)}>
-        <section className={`paper-bundle-modal ${auth.current ? "member-access" : "preview-access"}`}>
+        <section className={`paper-bundle-modal ${auth.current ? "member-access" : "preview-access"}`} role="dialog" aria-modal="true" aria-labelledby="paper-bundle-title">
           <button className="close" onClick={() => setPaperBundlePreview(null)} aria-label="关闭真题套装">×</button>
           <header>
             <small>{paperBundlePreview.exam} · PAST PAPER SET · FREE MATERIALS</small>
-            <h2>{paperBundlePreview.year} 年 {paperBundlePreview.month} 月真题 · {paperBundlePreview.label}</h2>
+            <h2 id="paper-bundle-title">{paperBundlePreview.year} 年 {paperBundlePreview.month} 月真题 · {paperBundlePreview.label}</h2>
             <p>{auth.current ? "已收录的原卷和听力可免费在线查看或下载。" : "原卷与已收录听力按套整理，注册免费账号后可下载。"}</p>
           </header>
-          {!auth.current ? <div className="paper-preview-sample">
-            <img src={paperBundlePreview.exam === "CET-4" ? "/previews/cet4-real-1.webp" : "/previews/cet6-real-1.webp"} alt={`${paperBundlePreview.exam}真题页面样张`} />
-            <div><span>FREE COMPLETE SET · 完整套题</span><b>注册免费账号，领取本套完整资料</b><p>原卷和已收录的配套听力免费开放。</p><button onClick={requestFreeAccountForMaterial}>免费注册并下载 →</button></div>
-          </div> : null}
           <div className="paper-bundle-files">
             <section>
               <div className="bundle-file-title"><span>卷</span><div><h3>真题原卷</h3><small>{paperBundlePreview.questionFiles.length} 个文件</small></div></div>
@@ -2400,6 +2400,10 @@ export default function Home({ view: initialView = "home", initialWall }: { view
               <p className="listening-note">{paperBundlePreview.listeningNote}</p>
               {paperBundleAudioFiles.length ? <div className="bundle-audio-list">{paperBundleAudioFiles.map((file) => <div key={`${file.id}-${file.sourceSetNumber ?? "own"}`}><span><b>{file.sourceSetNumber ? `第${file.sourceSetNumber}套 · ` : ""}{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span>{auth.current && file.materialId ? <MaterialAudioPlayer key={file.materialId} materialId={file.materialId} title={file.title} /> : file.materialId ? <button className="locked-audio" onClick={requestFreeAccountForMaterial}>免费注册后播放 →</button> : <button className="locked-audio" disabled>音频正在入库</button>}</div>)}</div> : <p className="bundle-empty">这套试卷暂未提供可播放的音频。</p>}
             </section>
+            {paperBundleExplanation ? <section className="exam-explanation-section">
+              <div className="bundle-file-title"><span>解</span><div><h3>学习解析</h3><small>DeepSeek AI 生成 · 学习参考</small></div></div>
+              <a href={paperBundleExplanation} target="_blank" rel="noopener noreferrer">打开本套解析 <span aria-hidden="true">↗</span></a>
+            </section> : null}
           </div>
           <footer><span>{auth.current ? "免费账号校验后按需加载资料" : "注册免费账号后即可下载全部资料"}</span><button className={auth.current ? "" : "modal-member-cta"} onClick={auth.current ? () => setPaperBundlePreview(null) : requestFreeAccountForMaterial}>{auth.current ? "继续看其他套题" : "免费注册并下载"}</button></footer>
         </section>
