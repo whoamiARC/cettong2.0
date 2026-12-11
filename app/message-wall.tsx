@@ -1,9 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WallNote, WallPage } from "@/lib/message-wall-data";
+import { canReadAhead, fetchWallPage, startWallRead, wallPageUrl, type WallCursor, type WallRead, type WallSort } from "./message-wall-client";
 
-type Sort = "newest" | "popular";
-type Cursor = number | string;
 const categories = [{ id: "today", label: "今日小进步" }, { id: "wish", label: "考前心愿" }, { id: "cheer", label: "给你打气" }];
 const colors = [{ id: "yellow", label: "奶黄" }, { id: "pink", label: "浅粉" }, { id: "blue", label: "雾蓝" }, { id: "green", label: "浅绿" }];
 const noteTime = new Intl.DateTimeFormat("zh-CN", {
@@ -15,17 +14,19 @@ const noteTime = new Intl.DateTimeFormat("zh-CN", {
   hourCycle: "h23",
 });
 
-export default function MessageWall({ userId, authReady, initialPage, onRegister }: {
+export default function MessageWall({ userId, authReady, initialPage, initialRead, onRegister }: {
   userId?: string;
   authReady: boolean;
   initialPage?: WallPage;
+  initialRead?: WallRead;
   onRegister: () => void;
 }) {
-  const [notes, setNotes] = useState<WallNote[]>(initialPage?.items ?? []);
-  const [sort, setSort] = useState<Sort>("newest");
+  const [firstPage] = useState(() => initialPage ?? initialRead?.page);
+  const [notes, setNotes] = useState<WallNote[]>(firstPage?.items ?? []);
+  const [sort, setSort] = useState<WallSort>("newest");
   const sortChanged = useRef(false);
-  const [cursor, setCursor] = useState<Cursor | null>(initialPage?.nextCursor ?? null);
-  const [loading, setLoading] = useState(!initialPage);
+  const [cursor, setCursor] = useState<WallCursor | null>(firstPage?.nextCursor ?? null);
+  const [loading, setLoading] = useState(!firstPage);
   const [notice, setNotice] = useState("");
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,8 +39,9 @@ export default function MessageWall({ userId, authReady, initialPage, onRegister
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
-  const retryCursor = useRef<Cursor | undefined>(undefined);
-  const load = useCallback(async (before?: Cursor) => {
+  const retryCursor = useRef<WallCursor | undefined>(undefined);
+  const upcoming = useRef<{ url: string; read: WallRead; controller: AbortController; at: number } | null>(null);
+  const load = useCallback(async (before?: WallCursor, initial?: WallRead) => {
     const version = ++sequence.current;
     activeRequest.current?.abort();
     const controller = new AbortController();
@@ -47,14 +49,11 @@ export default function MessageWall({ userId, authReady, initialPage, onRegister
     retryCursor.current = before;
     setLoading(true); setLoadError(false);
     try {
-      const params = new URLSearchParams();
-      if (sort === "popular") params.set("sort", sort);
-      if (before !== undefined) params.set(sort === "popular" ? "cursor" : "before", String(before));
-      const url = params.size ? `/api/community/messages?${params}` : "/api/community/messages";
-      const response = await fetch(url, { signal: controller.signal });
-      if (response.status === 503) throw new Error("留言服务暂时不可用，请稍后再试。");
-      if (!response.ok) throw new Error("留言暂时没有加载成功，请重试。");
-      const data = await response.json() as WallPage;
+      const url = wallPageUrl(sort, before);
+      const prefetched = upcoming.current?.url === url && Date.now() - upcoming.current.at < 20_000 ? upcoming.current : null;
+      if (!prefetched) upcoming.current?.controller.abort();
+      upcoming.current = null;
+      const data = await (initial?.promise ?? prefetched?.read.promise ?? fetchWallPage(url, controller.signal));
       if (version !== sequence.current) return;
       setNotes((previous) => {
         if (!before) return data.items;
@@ -69,11 +68,28 @@ export default function MessageWall({ userId, authReady, initialPage, onRegister
   }, [sort]);
   useEffect(() => {
     let disposed = false;
-    if (!initialPage || sortChanged.current) {
-      queueMicrotask(() => { if (!disposed) void load(); });
+    if (!firstPage || sortChanged.current) {
+      queueMicrotask(() => { if (!disposed) void load(undefined, sortChanged.current ? undefined : initialRead); });
     }
     return () => { disposed = true; activeRequest.current?.abort(); sequence.current += 1; };
-  }, [initialPage, load]);
+  }, [firstPage, initialRead, load]);
+  useEffect(() => {
+    if (cursor === null || loading || busy || loadError) return;
+    const timer = window.setTimeout(() => {
+      if (!canReadAhead()) return;
+      upcoming.current?.controller.abort();
+      const controller = new AbortController();
+      const url = wallPageUrl(sort, cursor);
+      const read = startWallRead(url, controller);
+      upcoming.current = { url, read, controller, at: Date.now() };
+      void read.promise.catch(() => { if (upcoming.current?.read === read) upcoming.current = null; });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [cursor, sort, loading, busy, loadError]);
+  useEffect(() => () => {
+    upcoming.current?.controller.abort();
+    upcoming.current = null;
+  }, [sort]);
   useEffect(() => {
     if (composing) dialogRef.current?.showModal();
     else dialogRef.current?.close();
@@ -120,7 +136,6 @@ export default function MessageWall({ userId, authReady, initialPage, onRegister
           onClick={() => {
             if (sort === option.id) return;
             sortChanged.current = true;
-            setNotes([]);
             setCursor(null);
             setLoadError(false);
             setLoading(true);

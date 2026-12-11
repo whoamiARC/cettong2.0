@@ -17,19 +17,28 @@ import WordBrowseNotice, { WordResumeButton } from "./word-browse-notice";
 import { browseWordIndex, readLocalWordHistory, recordStudiedWord } from "@/lib/word-history";
 import { isAudioMaterial } from "@/lib/material-audio";
 import { listeningMaterialKey } from "@/lib/listening-material";
-import { followingPracticeSetIndex, preferredPracticeSetIndex } from "@/lib/practice-navigation";
+import { followingPracticeSetIndex, indexPracticeBank, preferredPracticeSetIndex } from "@/lib/practice-navigation";
 import { dueReviews, gradeAnswer, reviewTime, wordExam } from "@/lib/learning-state";
 import { CETTONG_PRODUCT, PLATFORM_ACCOUNT } from "@/lib/platform-account";
 import { practiceSections, type PracticeQuestion, type PracticeSection } from "@/lib/practice-content";
 import { ACTIVE_WINDOW_MINUTES } from "@/lib/presence-cookie";
 import type { WallSnapshot } from "@/lib/message-wall-data";
+import { useWallReadAhead, type WallRead } from "./message-wall-client";
+import { productRoutes, productViewForPath, type ProductView } from "@/lib/product-navigation";
 
 const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
   ? `/practice-data/snapshots/${process.env.NEXT_PUBLIC_PRACTICE_REVISION}.json`
   : "/api/practice/bank";
 const communityStatsUrl = "/api/community/stats";
 const accountStatusUrl = "/api/auth/me";
-const MessageWall = lazy(() => import("./message-wall"));
+let loadedMessageWall: typeof import("./message-wall")["default"] | undefined;
+function loadMessageWall() {
+  return import("./message-wall").then((module) => {
+    loadedMessageWall = module.default;
+    return module;
+  });
+}
+const LazyMessageWall = lazy(loadMessageWall);
 
 type Exam = "CET-4" | "CET-6";
 type WordMode = "sequential" | "random";
@@ -58,7 +67,7 @@ type SourceImagePreview = { images: Array<{ src: string; alt: string }>; index: 
 type WrongQuestionItem = { questionId: string; stem: string; answer: string; explanation: string; setTitle: string; exam: Exam; wrongCount: number; correctStreak?: number; nextReviewAt?: string | Date | number };
 type WrongWordItem = { wordId: string; word: string; phonetic: string; meaning: string; exam: Exam; wrongCount: number; mastery: number; nextReviewAt?: string | Date | number };
 type FavoriteKind = "question" | "material" | "word";
-export type ProductView = "home" | "practice" | "vocabulary" | "materials" | "review" | "favorites" | "summary" | "heatmap" | "me" | "message-wall";
+export type { ProductView } from "@/lib/product-navigation";
 type FavoriteRecord = { targetId: string; targetType: FavoriteKind; title: string; subtitle: string; detail: string };
 type PracticeSetCursors = Record<Exam, Record<PracticeSection, number>>;
 type CurrentUser = {
@@ -89,22 +98,6 @@ type AccountActionPayload = { error?: string; current: CurrentUser | null; setup
 const emptySectionCursors = (): Record<PracticeSection, number> => ({ listening: 0, cloze: 0, matching: 0, reading: 0, translation: 0, writing: 0 });
 const emptyPracticeSetCursors = (): PracticeSetCursors => ({ "CET-4": emptySectionCursors(), "CET-6": emptySectionCursors() });
 const MATERIALS_PER_PAGE = 24;
-
-function indexPracticeSets(bank: PracticeQuestion[]) {
-  type PracticeSet = { title: string; questions: PracticeQuestion[] };
-  const sections = new Map<string, Map<string, PracticeSet>>();
-  for (const question of bank) {
-    const key = question.exam + ":" + question.sectionKey;
-    let sets = sections.get(key);
-    if (!sets) { sets = new Map(); sections.set(key, sets); }
-    let set = sets.get(question.setTitle);
-    if (!set) { set = { title: question.setTitle, questions: [] }; sets.set(set.title, set); }
-    set.questions.push(question);
-  }
-  const indexed = new Map(Array.from(sections, ([key, sets]) => [key, Array.from(sets.values())] as const));
-  const empty: PracticeSet[] = [];
-  return (exam: Exam, section: PracticeSection) => indexed.get(exam + ":" + section) ?? empty;
-}
 
 const EMPTY_QUESTIONS: PracticeQuestion[] = [];
 const EMPTY_QUESTION: PracticeQuestion = {
@@ -179,20 +172,10 @@ function chineseDate(dateKey: string) {
   return chinaDayLabel.format(date);
 }
 
-const VIEW_BY_PATH: Record<string, ProductView> = {
-  "/": "home", "/practice": "practice", "/vocabulary": "vocabulary", "/materials": "materials", "/review": "review",
-  "/favorites": "favorites", "/summary": "summary", "/heatmap": "heatmap", "/me": "me", "/message-wall": "message-wall",
-};
-const VIEW_TITLES: Record<ProductView, string> = {
-  home: "CET通｜历年真题与四六级备考｜完全免费", practice: "每日刷题｜CET通", vocabulary: "四六级大纲词汇｜CET通", materials: "四六级真题资料｜CET通",
-  review: "错题复习｜CET通", favorites: "我的收藏｜CET通", summary: "刷题总结｜CET通", heatmap: "自律热力图｜CET通", me: "我的｜CET通",
-  "message-wall": "备考留言墙｜CET通",
-};
-
 /** Same-app views share one client component, so switch them in place instead of reloading the whole page. */
 function clientViewFor(url: URL): ProductView | null {
   if (url.origin !== window.location.origin || url.hash) return null;
-  return VIEW_BY_PATH[url.pathname.replace(/\/+$/, "") || "/"] ?? null;
+  return productViewForPath(url.pathname) ?? null;
 }
 
 export default function Home({ view: initialView = "home", initialWall }: { view?: ProductView; initialWall?: WallSnapshot } = {}) {
@@ -356,13 +339,20 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     listeningAudioRef.current = audio;
   }, []);
   const packActive = useExamPack();
+  const wallViewerId = authReady ? auth.current?.user.id ?? null : initialWall?.viewerId ?? null;
+  const { prepare: prepareWall, take: takeWall } = useWallReadAhead(view === "home", authReady, wallViewerId, loadMessageWall);
+  const [wallEntry, setWallEntry] = useState<{
+    viewerId: string | null;
+    read?: WallRead;
+    component?: typeof loadedMessageWall;
+  } | null>(null);
   const switchView = useCallback((next: ProductView, path: string, push: boolean) => {
     if (push) {
       if (path === window.location.pathname + window.location.search) return;
       window.history.pushState({ cettongView: next }, "", path);
     }
-    if (next === "message-wall") preload("/api/community/messages", { as: "fetch", crossOrigin: "anonymous" });
-    document.title = VIEW_TITLES[next];
+    setWallEntry(next === "message-wall" ? { viewerId: wallViewerId, read: takeWall(), component: loadedMessageWall } : null);
+    document.title = productRoutes[next].title;
     navigationVersionRef.current += 1;
     wordFocusRequestRef.current?.abort();
     paperBundleRequestRef.current?.abort();
@@ -378,7 +368,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     setPaperBundlePreview(null);
     setBundlePdf(null);
     if (push) window.scrollTo(0, 0);
-  }, []);
+  }, [takeWall, wallViewerId]);
   const router = { push: (url: string) => {
     const target = new URL(url, window.location.href);
     const next = clientViewFor(target);
@@ -396,20 +386,32 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       switchView(next, target.pathname + target.search, true);
     };
     const onPopState = () => {
-      const next = VIEW_BY_PATH[window.location.pathname.replace(/\/+$/, "") || "/"];
+      const next = productViewForPath(window.location.pathname);
       if (!next) { window.location.reload(); return; }
       switchView(next, window.location.pathname + window.location.search, false);
     };
+    const prepareWallLink = (event: Event) => {
+      const link = (event.target as Element | null)?.closest?.('a[href="/message-wall"]');
+      if (view !== "message-wall" && link) prepareWall();
+    };
     document.addEventListener("click", onClick);
+    document.addEventListener("pointerdown", prepareWallLink);
+    document.addEventListener("focusin", prepareWallLink);
     window.addEventListener("popstate", onPopState);
-    return () => { document.removeEventListener("click", onClick); window.removeEventListener("popstate", onPopState); };
-  }, [switchView]);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("pointerdown", prepareWallLink);
+      document.removeEventListener("focusin", prepareWallLink);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [prepareWall, switchView, view]);
   const today = todayKey();
   const signedIn = Boolean(auth.current);
-  const wallViewerId = authReady ? auth.current?.user.id ?? null : initialWall?.viewerId ?? null;
   const wallFirstPage = routeEntry === 0 && initialWall?.viewerId === wallViewerId ? initialWall.data : undefined;
+  const wallRead = wallEntry?.viewerId === wallViewerId ? wallEntry.read : undefined;
+  const MessageWall = wallEntry?.component ?? LazyMessageWall;
   const storageScope = auth.current?.user.id ? `user-${auth.current.user.id}` : "guest";
-  const getPracticeSets = useMemo(() => indexPracticeSets(questionBank), [questionBank]);
+  const { questionById, getPracticeSets } = useMemo(() => indexPracticeBank(questionBank), [questionBank]);
   const practiceSets = getPracticeSets(exam, practiceSection);
   const answeredQuestionIdSet = useMemo(() => new Set(answeredQuestionIds), [answeredQuestionIds]);
   const activePracticeSetIndex = Math.min(practiceSetCursors[exam][practiceSection] ?? 0, Math.max(0, practiceSets.length - 1));
@@ -418,7 +420,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const nextPracticeSet = nextPracticeSetIndex >= 0 ? practiceSets[nextPracticeSetIndex] : null;
   const examQuestions = activePracticeSet?.questions ?? EMPTY_QUESTIONS;
   const question = examQuestions[questionIndex]
-    ?? questionBank.find((item) => item.exam === exam && item.sectionKey === practiceSection)
+    ?? practiceSets[0]?.questions[0]
     ?? questionBank[0]
     ?? EMPTY_QUESTION;
   const isLastQuestion = questionIndex >= examQuestions.length - 1;
@@ -640,12 +642,12 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       return response;
     });
     const syncScope = `${storageScope}:${today}`;
-    const shouldSync = signedIn && (lastCloudSync.current?.scope !== syncScope || Date.now() - lastCloudSync.current.time >= 45000);
+    const shouldSync = view !== "message-wall" && signedIn && (lastCloudSync.current?.scope !== syncScope || Date.now() - lastCloudSync.current.time >= 45000);
     syncPendingRef.current = shouldSync;
     const canRestore = () => !cancelled && mutationVersionRef.current === mutationVersion;
     const entry = new URLSearchParams(window.location.search);
     const requestedQuestionId = view === "practice" ? entry.get("question") : null;
-    const requestedQuestion = requestedQuestionId ? questionBank.find((item) => item.id === requestedQuestionId) : undefined;
+    const requestedQuestion = requestedQuestionId ? questionById(requestedQuestionId) : undefined;
     const requestedSection = view === "practice" ? practiceSections.find((item) => item.key === entry.get("section"))?.key : undefined;
     const requestedWordId = view === "vocabulary" ? entry.get("word") : null;
     const requestedExam = requestedQuestion?.exam ?? (requestedWordId ? wordExam(requestedWordId) : null) ?? entry.get("exam");
@@ -703,7 +705,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       } catch { /* 游客数据损坏时忽略 */ }
     }
     const localFavoriteRecords = savedFavoriteRecords.length ? savedFavoriteRecords : savedFavorites.map((id) => {
-      const savedQuestion = questionBank.find((item) => item.id === id);
+      const savedQuestion = questionById(id);
       const savedMaterial = featured.find((item) => item.id === id);
       return savedQuestion
         ? { targetId: id, targetType: "question" as const, title: savedQuestion.stem, subtitle: savedQuestion.setTitle, detail: savedQuestion.explanation }
@@ -836,7 +838,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       }
     });
     return () => { cancelled = true; window.clearTimeout(syncTimeout); syncController.abort(); wordFocusRequestRef.current?.abort(); };
-  }, [today, authReady, storageScope, getPracticeSets, questionBank, questionBankRequired, view, routeEntry, signedIn]);
+  }, [today, authReady, storageScope, getPracticeSets, questionById, questionBank.length, questionBankRequired, view, routeEntry, signedIn]);
 
   useEffect(() => {
     if (!hydrated || syncPendingRef.current) return;
@@ -960,6 +962,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     fetch(`/api/materials?${params}`, { signal: controller.signal })
       .then(async (response) => { if (!response.ok) throw new Error("资料库暂时不可用"); return response.json<{ materials?: MaterialRecord[]; total?: number; page?: number }>(); })
       .then((data) => {
+        if (controller.signal.aborted) return;
         setMaterials(data.materials ?? []);
         setMaterialTotal(data.total ?? 0);
         if (Number(data.page) > 0 && Number(data.page) !== materialPage) setMaterialPage(Number(data.page));
@@ -975,7 +978,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     queueMicrotask(() => { if (!controller.signal.aborted) { setPaperBundlesLoading(true); setPaperBundlesError(""); } });
     fetch(paperSummaryUrl, { signal: controller.signal })
       .then(async (response) => { if (!response.ok) throw new Error("真题套装索引暂时不可用"); return response.json<{ bundles?: ExamPaperBundleSummary[] }>(); })
-      .then((data) => setPaperBundles((data.bundles ?? []) as ExamPaperBundleSummary[]))
+      .then((data) => { if (!controller.signal.aborted) setPaperBundles(data.bundles ?? []); })
       .catch((error) => { if (error?.name !== "AbortError") setPaperBundlesError(error instanceof Error ? error.message : "真题套装加载失败"); })
       .finally(() => { if (!controller.signal.aborted) setPaperBundlesLoading(false); });
     return () => controller.abort();
@@ -1600,7 +1603,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       router.push(`/practice?question=${encodeURIComponent(questionId)}`);
       return;
     }
-    const savedQuestion = questionBank.find((item) => item.id === questionId);
+    const savedQuestion = questionById(questionId);
     if (!savedQuestion) { toast("这道题的完整内容正在同步，可先查看答案解析"); return; }
     const sets = getPracticeSets(savedQuestion.exam, savedQuestion.sectionKey);
     const setIndex = Math.max(0, sets.findIndex((set) => set.title === savedQuestion.setTitle));
@@ -1836,7 +1839,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     if (!hydrated || syncPendingRef.current) { toast("正在同步学习档案，请稍候再收藏"); return; }
     mutationVersionRef.current += 1;
     const active = !favorites.includes(id);
-    const savedQuestion = targetType === "question" ? questionBank.find((item) => item.id === id) : null;
+    const savedQuestion = targetType === "question" ? questionById(id) : null;
     const savedWord = targetType === "word" ? (focusedWord?.id === id ? focusedWord : words.find((item) => item.id === id)) : null;
     const savedMaterial = targetType === "material" ? [...materials, ...featured].find((item) => item.id === id) : null;
     const record: FavoriteRecord = override ?? (savedQuestion
@@ -2066,7 +2069,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         {view === "me" ? <MyLearning onCopyGroup={copyQQGroup} ready={authReady} name={auth.current?.user.displayName} onAccount={openAccount} /> : null}
         {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
         {view === "message-wall" ? <Suspense fallback={<section className="message-wall"><h1>备考留言墙</h1><p role="status">正在展开大家的纸条…</p></section>}>
-          <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} onRegister={openRegistrationAuth} />
+          <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} initialRead={wallRead} onRegister={openRegistrationAuth} />
         </Suspense> : null}
         {view === "practice" ? <>
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}

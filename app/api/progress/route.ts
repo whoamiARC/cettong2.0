@@ -31,12 +31,13 @@ export async function GET(request: Request) {
     const now = new Date();
     const today = chinaDateKey(now);
     const [settings] = await db.select().from(userStudySettings).where(eq(userStudySettings.userId, current.user.id)).limit(1);
-    await db.insert(dailyPlans).values({ userId: current.user.id, planDate: today, questionTarget: settings?.questionTarget ?? 30, wordTarget: settings?.wordTarget ?? 20, updatedAt: now }).onConflictDoNothing();
-    const [plan] = await db.select().from(dailyPlans).where(and(eq(dailyPlans.userId, current.user.id), eq(dailyPlans.planDate, today))).limit(1);
     const { start, end, startKey } = studyRange(today);
     const endKey = chinaDateKey(end);
     const answerDate = sql<string>`date(${userAnswers.answeredAt} / 1000, 'unixepoch', '+8 hours')`;
-    const [plans, sectionRows, eventRows, lifetimeRows, gradingRows] = await Promise.all([
+    const todayPlan = and(eq(dailyPlans.userId, current.user.id), eq(dailyPlans.planDate, today));
+    const [, [plan], plans, sectionRows, eventRows, lifetimeRows, gradingRows, answeredRows, todayItems] = await db.batch([
+      db.insert(dailyPlans).values({ userId: current.user.id, planDate: today, questionTarget: settings?.questionTarget ?? 30, wordTarget: settings?.wordTarget ?? 20, updatedAt: now }).onConflictDoNothing(),
+      db.select().from(dailyPlans).where(todayPlan).limit(1),
       db.select({
         date: dailyPlans.planDate,
         questions: dailyPlans.questionDone,
@@ -64,8 +65,11 @@ export async function GET(request: Request) {
         .from(userAnswers).innerJoin(questions, eq(userAnswers.questionId, questions.id)).innerJoin(questionSets, eq(questions.setId, questionSets.id))
         .where(and(eq(userAnswers.userId, current.user.id), gte(userAnswers.answeredAt, start), lt(userAnswers.answeredAt, end)))
         .groupBy(answerDate, questionSets.sectionType),
+      db.select({ questionId: userAnswers.questionId }).from(userAnswers).where(eq(userAnswers.userId, current.user.id)).groupBy(userAnswers.questionId),
+      db.select({ item: dailyPlanItems }).from(dailyPlanItems).innerJoin(dailyPlans, eq(dailyPlans.id, dailyPlanItems.planId)).where(todayPlan),
     ]);
     const dailyDetails: Record<string, DailyDetail> = {};
+    const todayCorrect = new Map<string, number>();
     for (const row of plans) {
       dailyDetails[row.date] = {
         ...emptyDetail(),
@@ -84,16 +88,15 @@ export async function GET(request: Request) {
       detail.correct += Number(row.correct || 0);
       detail.wrong += Number(row.wrong || 0);
       detail.selfChecked += Number(row.selfChecked || 0);
+      if (row.date === today) todayCorrect.set(row.section, Number(row.correct ?? 0));
     }
     for (const row of eventRows) {
       const detail = dailyDetails[row.date] ?? (dailyDetails[row.date] = emptyDetail());
       detail.durationSeconds = Number(row.durationSeconds || 0);
       detail.materials = Number(row.materials || 0);
     }
-    const answeredRows = await db.select({ questionId: userAnswers.questionId }).from(userAnswers).where(eq(userAnswers.userId, current.user.id)).groupBy(userAnswers.questionId);
     const rows = Object.entries(dailyDetails).map(([date, detail]) => ({ date, amount: detail.questions + detail.words + detail.materials }));
-    const items = plan ? await db.select().from(dailyPlanItems).where(eq(dailyPlanItems.planId, plan.id)) : [];
-    const planItems = items.map((item) => ({ ...item, correct: Number(gradingRows.find((row) => row.date === today && row.section === item.sectionType)?.correct ?? 0) }));
+    const planItems = todayItems.map(({ item }) => ({ ...item, correct: todayCorrect.get(item.sectionType) ?? 0 }));
     return Response.json({ plan, planItems, settings: settings ?? null, heatmap: rows, dailyDetails, totals: { words: Number(lifetimeRows[0]?.words ?? 0) }, answeredIds: answeredRows.map((row) => row.questionId), membership: current.membership, rangeDays: 365 });
   } catch (error) {
     return jsonError(error);

@@ -23,21 +23,26 @@ export async function readMessageWallPage({
 }: { viewerId?: string; before?: number; popular?: boolean; cursor?: number[] } = {}): Promise<WallPage> {
   const db = runtimeEnv().DB;
   if (!db) throw new Error("数据库暂不可用");
+  const reactionCount = "(SELECT COUNT(*) FROM wall_reactions r WHERE r.message_id = m.id)";
   const { results } = await db.prepare(`
-    WITH messages AS (
-      SELECT m.id, m.body, m.color, m.category, m.created_at AS createdAt,
-        substr(u.display_name, 1, 24) AS name, m.user_id = ? AS mine,
-        (SELECT COUNT(*) FROM wall_reactions r WHERE r.message_id = m.id) AS reactions,
-        EXISTS(SELECT 1 FROM wall_reactions r WHERE r.message_id = m.id AND r.user_id = ?) AS reacted
+    WITH visible AS (
+      SELECT m.id, ${popular ? reactionCount : "0"} AS ranking
       FROM wall_messages m JOIN users u ON u.id = m.user_id
       WHERE m.id < ? AND m.admin_hidden = 0
         AND NOT EXISTS(SELECT 1 FROM wall_reports r WHERE r.message_id = m.id AND r.user_id = ?)
-        AND (SELECT COUNT(*) FROM wall_reports r WHERE r.message_id = m.id AND r.reviewed = 0) < 3
+        AND NOT EXISTS(SELECT 1 FROM wall_reports r WHERE r.message_id = m.id AND r.reviewed = 0 LIMIT 1 OFFSET 2)
+    ), page AS (
+      SELECT id, ranking FROM visible
+      ${popular ? "WHERE (ranking, id) < (?, ?) ORDER BY ranking DESC, id DESC" : "ORDER BY id DESC"}
+      LIMIT 13
     )
-    SELECT * FROM messages
-    ${popular ? "WHERE (reactions, id) < (?, ?) ORDER BY reactions DESC, id DESC" : "ORDER BY id DESC"}
-    LIMIT 13
-  `).bind(viewerId, viewerId, before, viewerId, ...(popular ? cursor : [])).all<WallNote>();
+    SELECT m.id, m.body, m.color, m.category, m.created_at AS createdAt,
+      substr(u.display_name, 1, 24) AS name, m.user_id = ? AS mine,
+      ${popular ? "page.ranking" : reactionCount} AS reactions,
+      EXISTS(SELECT 1 FROM wall_reactions r WHERE r.message_id = m.id AND r.user_id = ?) AS reacted
+    FROM page JOIN wall_messages m ON m.id = page.id JOIN users u ON u.id = m.user_id
+    ORDER BY page.ranking DESC, m.id DESC
+  `).bind(before, viewerId, ...(popular ? cursor : []), viewerId, viewerId).all<WallNote>();
   const last = results[12] ? results[11] : null;
   return {
     items: results.slice(0, 12),
