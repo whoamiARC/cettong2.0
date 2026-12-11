@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { approvedAiQuestions } from "../lib/approved-ai-practice.ts";
+import { retiredMaterialPaths } from "../lib/exam-material-policy.mjs";
 
 const audioDirectory = path.resolve(import.meta.dirname, "..", "dist", "client", "audio");
 const wranglerConfigPath = path.resolve(import.meta.dirname, "..", "dist", "server", "wrangler.json");
@@ -16,14 +17,7 @@ await Promise.all(legacyPaperAudio.map(async (filename) => {
 }));
 
 const clientDirectory = path.resolve(import.meta.dirname, "..", "dist", "client");
-const internalReports = ["cettong-site-import-audit.json", "ingestion-status.json", "material-audit.json", "resource-coverage-audit.json", "vocabulary-audit.json"];
-const withdrawnPreviewNames = ["cet4-mock-01", "cet4-predict-01", "cet6-mock-01", "cet6-predict-01"];
-await Promise.all([
-  ...internalReports.map((file) => rm(path.join(clientDirectory, "data", file), { force: true })),
-  ...withdrawnPreviewNames.flatMap((name) => ["png", "webp"].map((extension) =>
-    rm(path.join(clientDirectory, "previews", `${name}.${extension}`), { force: true })
-  )),
-]);
+await Promise.all(retiredMaterialPaths.map((file) => rm(path.join(clientDirectory, file.slice(1)), { force: true })));
 const practiceDirectory = path.join(clientDirectory, "practice-data");
 const questions = JSON.stringify(approvedAiQuestions);
 const revision = createHash("sha256").update(questions).digest("hex");

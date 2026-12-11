@@ -2,6 +2,9 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { adsenseClientId, adsensePublisherRecord, adsenseRequestHeaders, type AdSenseEnv } from "../lib/adsense";
+import { retiredMaterialPaths } from "../lib/exam-material-policy.mjs";
+
+const retiredMaterialAssets = new Set(retiredMaterialPaths);
 
 interface Env extends AdSenseEnv {
   ASSETS: Fetcher;
@@ -87,6 +90,10 @@ const worker = {
         status: available ? 200 : 404,
         headers,
       });
+    }
+
+    if (retiredMaterialAssets.has(url.pathname)) {
+      return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
 
     // Old practice tabs still use this URL. Stream the built asset for them too.

@@ -83,6 +83,14 @@ test("homepage links to a standalone message wall", async () => {
   assert.match(wall, /点赞最多/);
 });
 
+test("withdrawn preview and audit URLs return 404 before assets are read", async () => {
+  for (const path of ["/previews/cet4-mock-01.webp", "/previews/cet6-predict-01.png", "/data/material-audit.json"]) {
+    const response = await render(path);
+    assert.equal(response.status, 404, path);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
+});
+
 test("mobile navigation exposes the message wall and marks one item active", async () => {
   const cases = [["/", "/"], ["/vocabulary", "/vocabulary?exam=CET-4"], ["/practice", "/practice?exam=CET-4"], ["/materials", "/materials"], ["/review", "/review"], ["/message-wall", "/message-wall"], ["/me", "/me"], ["/summary", "/me"], ["/heatmap", "/me"], ["/favorites", "/me"]];
   for (const [path, activeHref] of cases) {
