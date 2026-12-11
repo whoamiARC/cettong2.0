@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/media-has-caption -- 每道听力题在播放器下方提供可访问的完整逐字稿 */
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { preload } from "react-dom";
 import { chinaDateKey as todayKey } from "@/lib/date";
 import { studyStorage as localStorage } from "@/lib/study-storage";
@@ -24,6 +24,7 @@ import { practiceSections, type PracticeQuestion, type PracticeSection } from "@
 import { ACTIVE_WINDOW_MINUTES } from "@/lib/presence-cookie";
 import type { WallSnapshot } from "@/lib/message-wall-data";
 import { useWallReadAhead, type WallRead } from "./message-wall-client";
+import MessageWall from "./message-wall";
 import { productRoutes, productViewForPath, type ProductView } from "@/lib/product-navigation";
 
 const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
@@ -31,14 +32,6 @@ const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
   : "/api/practice/bank";
 const communityStatsUrl = "/api/community/stats";
 const accountStatusUrl = "/api/auth/me";
-let loadedMessageWall: typeof import("./message-wall")["default"] | undefined;
-function loadMessageWall() {
-  return import("./message-wall").then((module) => {
-    loadedMessageWall = module.default;
-    return module;
-  });
-}
-const LazyMessageWall = lazy(loadMessageWall);
 
 type Exam = "CET-4" | "CET-6";
 type WordMode = "sequential" | "random";
@@ -340,18 +333,14 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   }, []);
   const packActive = useExamPack();
   const wallViewerId = authReady ? auth.current?.user.id ?? null : initialWall?.viewerId ?? null;
-  const { prepare: prepareWall, take: takeWall } = useWallReadAhead(view === "home", authReady, wallViewerId, loadMessageWall);
-  const [wallEntry, setWallEntry] = useState<{
-    viewerId: string | null;
-    read?: WallRead;
-    component?: typeof loadedMessageWall;
-  } | null>(null);
+  const { prepare: prepareWall, take: takeWall } = useWallReadAhead(view === "home", authReady, wallViewerId);
+  const [wallEntry, setWallEntry] = useState<{ viewerId: string | null; read?: WallRead } | null>(null);
   const switchView = useCallback((next: ProductView, path: string, push: boolean) => {
     if (push) {
       if (path === window.location.pathname + window.location.search) return;
       window.history.pushState({ cettongView: next }, "", path);
     }
-    setWallEntry(next === "message-wall" ? { viewerId: wallViewerId, read: takeWall(), component: loadedMessageWall } : null);
+    setWallEntry(next === "message-wall" ? { viewerId: wallViewerId, read: takeWall() } : null);
     document.title = productRoutes[next].title;
     navigationVersionRef.current += 1;
     wordFocusRequestRef.current?.abort();
@@ -409,7 +398,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const signedIn = Boolean(auth.current);
   const wallFirstPage = routeEntry === 0 && initialWall?.viewerId === wallViewerId ? initialWall.data : undefined;
   const wallRead = wallEntry?.viewerId === wallViewerId ? wallEntry.read : undefined;
-  const MessageWall = wallEntry?.component ?? LazyMessageWall;
   const storageScope = auth.current?.user.id ? `user-${auth.current.user.id}` : "guest";
   const { questionById, getPracticeSets } = useMemo(() => indexPracticeBank(questionBank), [questionBank]);
   const practiceSets = getPracticeSets(exam, practiceSection);
@@ -2068,9 +2056,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         {cloudSyncing ? <div className="study-sync-status" role="status">正在同步学习档案，完成后即可继续作答与收藏。</div> : cloudSyncError ? <div className="study-sync-status" role="status">云端暂时未同步，当前显示本机记录。<button onClick={() => window.location.reload()}>重新同步</button></div> : null}
         {view === "me" ? <MyLearning onCopyGroup={copyQQGroup} ready={authReady} name={auth.current?.user.displayName} onAccount={openAccount} /> : null}
         {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
-        {view === "message-wall" ? <Suspense fallback={<section className="message-wall"><h1>备考留言墙</h1><p role="status">正在展开大家的纸条…</p></section>}>
-          <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} initialRead={wallRead} onRegister={openRegistrationAuth} />
-        </Suspense> : null}
+        {view === "message-wall" ? <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} initialRead={wallRead} onRegister={openRegistrationAuth} /> : null}
         {view === "practice" ? <>
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}
         {entryError ? <section className="entry-error" role="alert"><p>{entryError}</p><a href="/review">返回错题本</a><a href="/practice">继续日常练习</a></section> : null}

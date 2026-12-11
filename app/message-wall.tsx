@@ -47,7 +47,10 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
     const controller = new AbortController();
     activeRequest.current = controller;
     retryCursor.current = before;
-    setLoading(true); setLoadError(false);
+    setLoading(true); setLoadError(false); setNotice("");
+    const slowTimer = window.setTimeout(() => {
+      if (version === sequence.current) setNotice("网络较慢，纸条还在加载。");
+    }, 3000);
     try {
       const url = wallPageUrl(sort, before);
       const prefetched = upcoming.current?.url === url && Date.now() - upcoming.current.at < 20_000 ? upcoming.current : null;
@@ -64,7 +67,10 @@ export default function MessageWall({ userId, authReady, initialPage, initialRea
       setCursor(sort === "popular" ? data.nextPage ?? null : data.nextCursor);
     } catch (error) {
       if (version === sequence.current) { setLoadError(true); setNotice(error instanceof Error ? error.message : "读取失败，请重试。"); }
-    } finally { if (version === sequence.current) setLoading(false); }
+    } finally {
+      window.clearTimeout(slowTimer);
+      if (version === sequence.current) setLoading(false);
+    }
   }, [sort]);
   useEffect(() => {
     let disposed = false;

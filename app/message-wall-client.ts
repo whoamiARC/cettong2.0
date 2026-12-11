@@ -19,7 +19,7 @@ export async function fetchWallPage(url: string, signal: AbortSignal): Promise<W
   const abort = () => controller.abort();
   signal.addEventListener("abort", abort, { once: true });
   if (signal.aborted) abort();
-  const timer = window.setTimeout(abort, 6500);
+  const timer = window.setTimeout(abort, 18_000);
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (response.status === 503) throw new Error("留言服务暂时不可用，请稍后再试。");
@@ -46,19 +46,18 @@ export function startWallRead(url: string, controller: AbortController): WallRea
   return read;
 }
 
-export function useWallReadAhead(onHome: boolean, authReady: boolean, viewerId: string | null, warmComponent: () => Promise<unknown>) {
+export function useWallReadAhead(onHome: boolean, authReady: boolean, viewerId: string | null) {
   const pending = useRef<{ viewerId: string | null; at: number; read: WallRead; controller: AbortController } | null>(null);
   const prepare = useCallback(() => {
     if (!authReady) return;
     if (pending.current?.viewerId === viewerId && Date.now() - pending.current.at < 20_000) return pending.current.read;
     pending.current?.controller.abort();
     const controller = new AbortController();
-    void warmComponent().catch(() => {});
     const read = startWallRead(MESSAGE_WALL_URL, controller);
     pending.current = { viewerId, at: Date.now(), read, controller };
     void read.promise.catch(() => { if (pending.current?.read === read) pending.current = null; });
     return read;
-  }, [authReady, viewerId, warmComponent]);
+  }, [authReady, viewerId]);
 
   const take = useCallback(() => {
     const read = prepare();
