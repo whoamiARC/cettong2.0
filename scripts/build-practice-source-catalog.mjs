@@ -12,9 +12,11 @@ const allowedExtensions = new Set([".pdf", ".doc", ".docx", ".rtf", ".mp3", ".wa
 const practiceDocumentFormats = new Set(["PDF", "DOC", "DOCX", "RTF", "JPG", "JPEG", "PNG", "WEBP", "LRC"]);
 const answerDocumentFormats = new Set(["PDF", "DOC", "DOCX", "RTF"]);
 let materialIdByPath = new Map();
+let originalAnswerIds = new Set();
 try {
   const materialCatalog = JSON.parse(await readFile(path.join(process.cwd(), "public", "data", "materials.json"), "utf8"));
   materialIdByPath = new Map(materialCatalog.items.map((item) => [item.relativePath, item.id]));
+  originalAnswerIds = new Set(materialCatalog.items.filter((item) => item.originalAnswer === true).map((item) => item.id));
 } catch {
   // The local source catalog can still be generated before the material index exists.
 }
@@ -445,7 +447,31 @@ await mkdir(bundleDirectory, { recursive: true });
 await writeFile(path.join(process.cwd(), "public", "practice-source-catalog.json"), JSON.stringify({ summary, sources: publicCatalog }), "utf8");
 const coverageByExam = {};
 for (const root of roots) {
-  const bundles = buildExamPaperBundles(root.exam);
+  const bundleFile = path.join(bundleDirectory, `${root.exam.toLowerCase()}.json`);
+  const previous = await readFile(bundleFile, "utf8").catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    return '{"bundles":[]}';
+  });
+  const previousById = new Map(JSON.parse(previous).bundles.map((bundle) => [bundle.id, bundle]));
+  const bundles = buildExamPaperBundles(root.exam).map((bundle) => {
+    // Original answers keep the archived set mapping and stay outside the practice source catalog.
+    const archived = previousById.get(bundle.id);
+    if (!archived) return bundle;
+    const answerFiles = archived.answerFiles.filter((file) => originalAnswerIds.has(file.materialId));
+    const supplementalAnswerFiles = archived.supplementalAnswerFiles.filter((file) => originalAnswerIds.has(file.materialId));
+    const answerCount = answerFiles.length + supplementalAnswerFiles.length;
+    if (answerCount === 0) return bundle;
+    const allRetained = answerCount === archived.answerFiles.length + archived.supplementalAnswerFiles.length;
+    return {
+      ...bundle,
+      answerFiles,
+      supplementalAnswerFiles,
+      answerStatus: answerFiles.length ? "complete" : "supplemental",
+      answerLabel: allRetained ? archived.answerLabel : `${answerCount} 个原版解析`,
+      answerNote: allRetained ? archived.answerNote : "已收录的原版解析。",
+      fileCount: bundle.fileCount - bundle.answerFiles.length - bundle.supplementalAnswerFiles.length + answerCount,
+    };
+  });
   const years = [...new Set(bundles.map((bundle) => bundle.year))].sort((a, b) => b - a);
   const bundleSummary = {
     generatedAt: summary.generatedAt,
@@ -459,7 +485,7 @@ for (const root of roots) {
     range: years.length ? { from: Math.min(...years), to: Math.max(...years) } : null,
   };
   coverageByExam[root.exam] = { bundles: bundleSummary, practice: {} };
-  await writeFile(path.join(bundleDirectory, `${root.exam.toLowerCase()}.json`), JSON.stringify({ summary: bundleSummary, bundles }), "utf8");
+  await writeFile(bundleFile, JSON.stringify({ summary: bundleSummary, bundles }), "utf8");
   const compactBundles = bundles.map((bundle) => ({
     id: bundle.id,
     exam: bundle.exam,

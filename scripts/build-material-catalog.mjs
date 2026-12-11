@@ -11,6 +11,7 @@ const previous = JSON.parse(await fs.readFile(outputPath, "utf8").catch((error) 
   if (error.code === "ENOENT") return '{"items":[]}';
   throw error;
 }));
+const originalAnswers = new Set(previous.items.filter((item) => item.originalAnswer === true).map((item) => item.relativePath));
 const existingIds = new Map(previous.items.map((item) => [item.relativePath, item.id]));
 
 function getFormat(extension) {
@@ -37,13 +38,15 @@ async function walk(directory, exam, items) {
     }
     if (!entry.isFile()) continue;
     const relativePath = path.relative(sourceRoot, absolutePath).replaceAll("\\", "/");
-    if (!isExamArchiveFile(relativePath)) continue;
+    const originalAnswer = originalAnswers.has(relativePath);
+    if (!originalAnswer && !isExamArchiveFile(relativePath)) continue;
     const stat = await fs.stat(absolutePath);
     const extension = path.extname(entry.name).toLowerCase();
     items.push({
       id: existingIds.get(relativePath) ?? `${exam.toLowerCase()}-${createHash("sha256").update(relativePath).digest("hex").slice(0, 16)}`,
       exam,
       category: "真题",
+      ...(originalAnswer ? { originalAnswer } : {}),
       format: getFormat(extension),
       year: getYear(relativePath),
       title: path.basename(entry.name, extension),

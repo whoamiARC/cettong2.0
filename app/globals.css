@@ -535,5 +535,3 @@ body{background:radial-gradient(circle at 74% 0,rgba(216,232,199,.38),transparen
   .site-shell.premium-shell .mobile-brand>b { font-size:16px; }
   .site-shell.premium-shell .exam-switch :is(button,.exam-speaking-link) { padding-inline:6px; }
 }
-
-.exam-explanation-section>a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 14px;border-radius:8px;background:#eef3e8;color:var(--ink);font-weight:800;font-size:13px}

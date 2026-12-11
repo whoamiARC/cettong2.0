@@ -26,7 +26,6 @@ import type { WallSnapshot } from "@/lib/message-wall-data";
 import { useWallReadAhead, type WallRead } from "./message-wall-client";
 import MessageWall from "./message-wall";
 import { EXAM_RIGHTS } from "@/lib/site";
-import publishedExplanations from "@/lib/content/exam-explanations.json";
 import { productRoutes, productViewForPath, type ProductView } from "@/lib/product-navigation";
 
 const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
@@ -1996,9 +1995,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const passageParagraphs = question.context?.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean) ?? [];
 
   const sourcePreviewImage = sourceImagePreview?.images[sourceImagePreview.index];
-  const paperBundleExplanation = paperBundlePreview
-    ? (publishedExplanations as Record<string, string>)[paperBundlePreview.id]
-    : undefined;
+  const paperBundleAnswerFiles = paperBundlePreview
+    ? [...paperBundlePreview.answerFiles, ...paperBundlePreview.supplementalAnswerFiles]
+    : [];
   const paperBundleAudioFiles = paperBundlePreview
     ? paperBundlePreview.listeningStatus === "independent"
       ? paperBundlePreview.audioFiles
@@ -2026,7 +2025,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
           {packActive ? <a className="rail-support" href={examPackUrl} target="_blank" rel="noopener noreferrer"><span aria-hidden="true">↗</span><b>考前速通包</b><strong aria-hidden="true">→</strong></a> : <button className="rail-support" type="button" aria-haspopup="dialog" aria-controls="wechat-appreciation-dialog" onClick={openAppreciation}><span aria-hidden="true">♡</span><b>赞赏 CET通</b><strong aria-hidden="true">↗</strong></button>}
         </div>
         <div className="rail-card">
-          <span>FREE</span><h3>全部资料免费</h3><p>历年真题原卷与现有配套听力免费开放。</p><b>0元<small> · 注册即可下载</small></b>
+          <span>FREE</span><h3>全部资料免费</h3><p>历年真题原卷、听力和已收录的答案解析免费开放。</p><b>0元<small> · 注册即可下载</small></b>
           <button onClick={() => auth.current ? router.push("/materials") : openRegistrationAuth()}>{auth.current ? "去找资料" : "免费注册"}</button>
         </div>
       </aside>
@@ -2232,11 +2231,11 @@ export default function Home({ view: initialView = "home", initialWall }: { view
               <footer><span><small>每套都按考试场次归组</small><b>原卷 + 听力</b></span><span><small>收录范围</small><b>历年真题档案</b></span><span><small>练习方式</small><b>真题只查阅，不混入刷题</b></span></footer>
             </div>
           </section>
-          <aside className="material-access-banner unlocked"><div><span>免</span><p><b>全部真题资料免费开放</b><small>原卷与已收录的配套听力可免费查看；注册免费账号后即可下载完整文件。</small></p></div>{auth.current ? <em>已登录 · 免费下载</em> : <button onClick={requestFreeAccountForMaterial}>免费注册后下载</button>}</aside>
+          <aside className="material-access-banner unlocked"><div><span>免</span><p><b>全部真题资料免费开放</b><small>原卷、配套听力和已收录的答案解析免费开放，注册后即可查看或下载。</small></p></div>{auth.current ? <em>已登录 · 免费下载</em> : <button onClick={requestFreeAccountForMaterial}>免费注册后下载</button>}</aside>
           <p className="listening-note">2026 年 6 月听力的收录情况请查看对应套卷。</p>
           <div className="library-mode-switch" aria-label="选择资料浏览方式">
-            <button className={libraryMode === "papers" ? "active" : ""} onClick={() => setLibraryMode("papers")}><span>推荐</span><b>历年真题套装</b><small>按场次查看原卷与已收录听力</small></button>
-            <button className={libraryMode === "files" ? "active" : ""} onClick={() => setLibraryMode("files")}><span>完整</span><b>真题文件</b><small>按关键词找试卷或听力</small></button>
+            <button className={libraryMode === "papers" ? "active" : ""} onClick={() => setLibraryMode("papers")}><span>推荐</span><b>历年真题套装</b><small>按场次查看原卷、听力和答案解析</small></button>
+            <button className={libraryMode === "files" ? "active" : ""} onClick={() => setLibraryMode("files")}><span>完整</span><b>真题文件</b><small>按关键词找原卷、听力或答案解析</small></button>
           </div>
           <div className="paper-library">
             <div className="section-head paper-section-head"><div><span>CHOOSE AN EXAM · 按场次查找</span><h2>选择考试时间和套数</h2><p>每套真题集中显示已收录的原卷和配套听力。</p></div><div className="library-metric"><b>{paperBundles.length}</b><span>个真题套装<br /><small>共归组 {paperBundleFileCount} 个配套文件</small></span></div></div>
@@ -2246,7 +2245,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
             {paperBundlesError ? <div className="library-state"><b>真题套装暂时没有响应</b><span>{paperBundlesError}</span><button onClick={() => setPaperReload((value) => value + 1)}>重新加载</button></div> : paperBundlesLoading ? <div className="paper-bundle-grid paper-bundle-loading">{Array.from({ length: 6 }, (_, index) => <article key={index}><i /><i /><i /></article>)}</div> : filteredPaperBundles.length ? <div className="paper-bundle-grid">{filteredPaperBundles.map((bundle) => <article key={bundle.id} className={bundle.completeness >= 2 ? "complete" : ""}><header><div><small>{bundle.exam} · {bundle.month} 月考试</small><h3>{bundle.year} 年 {bundle.month} 月真题</h3></div><span>{bundle.label}</span></header><div className="bundle-status"><span className={bundle.questionFileCount ? "available" : "missing"}><i>卷</i><b>原卷</b><small>{bundle.questionFileCount ? `${bundle.hasCombinedQuestion ? "含合订资料 · " : ""}${bundle.questionFileCount} 个文件` : "暂未找到"}</small></span><span className={bundle.listeningStatus === "missing" ? "missing" : "available"}><i>听</i><b>听力</b><small className={`listening-status ${bundle.listeningStatus}`}>{bundle.listeningStatus === "independent" ? `${bundle.audioFileCount} 个音频 · 独立` : bundle.listeningLabel}</small></span></div><footer><span>{Math.min(bundle.completeness, 2)}/2 配套 · 共 {bundle.fileCount} 个关联文件</span><button className="free-download-cta" onClick={() => openPaperBundle(bundle)}>免费查看这一套 →</button></footer></article>)}</div> : <div className="library-state"><b>这个场次暂时没有可准确归组的真题</b><span>可以换一个年份，或进入「真题文件」搜索原卷和听力。</span><button onClick={() => { setPaperYear("all"); setPaperMonth("all"); }}>查看全部年份</button></div>}
           </div>
           <div className="flat-library">
-          <div className="section-head"><div><span>MATERIAL LIBRARY · 资料库</span><h2>真题文件</h2><p>按关键词查找 {exam === "CET-4" ? "四级" : "六级"}真题原卷和听力。</p></div><div className="library-metric"><b>{materialTotal}</b><span>条匹配结果</span></div></div>
+          <div className="section-head"><div><span>MATERIAL LIBRARY · 资料库</span><h2>真题文件</h2><p>按关键词查找 {exam === "CET-4" ? "四级" : "六级"}真题原卷、听力和答案解析。</p></div><div className="library-metric"><b>{materialTotal}</b><span>条匹配结果</span></div></div>
           <div className="library-toolbar"><label><span>⌕</span><input value={libraryQuery} onChange={(event) => { setLibraryQuery(event.target.value); setMaterialPage(1); }} placeholder="搜索 2023.06、第一套、听力" aria-label="搜索资料" />{libraryQuery ? <button onClick={() => { setLibraryQuery(""); setMaterialPage(1); }} aria-label="清空搜索">×</button> : null}</label><small>{materialLoading ? "正在查找资料…" : `已找到 ${materialTotal} 份 · 全部可翻页查看`}</small></div>
           <div className="library-filters">{libraryFilters.map((item) => <button key={item.key} className={libraryFilter === item.key ? "active" : ""} onClick={() => { setLibraryFilter(item.key); setMaterialPage(1); }}>{item.label}</button>)}</div>
           {materialError ? <div className="library-state"><b>资料库暂时没有响应</b><span>{materialError}</span><button onClick={() => setDebouncedQuery(`${libraryQuery.trim()} `)}>重新加载</button></div> : materialLoading ? <div className="material-grid material-loading">{Array.from({ length: 6 }, (_, index) => <article key={index}><div className="cover" /><i /><i /></article>)}</div> : libraryItems.length ? <><div className="material-grid">{libraryItems.map((item) => { const image = item.preview ?? item.previewPath; const audio = isAudioMaterial(item); return <article key={item.id} className={`${item.featured ? "featured" : ""} ${audio ? "audio-material-card" : ""}`}><button className={`cover ${image ? "" : "cover-fallback"}`} onClick={() => setPreview(item)}>{image ? <img src={image} alt={`${item.title}预览`} loading="lazy" decoding="async" /> : <><strong>{item.category}</strong><b>{item.format}</b><small>{item.year ?? "专项"}</small></>}<span>{item.tag ?? item.category}</span><em>{audio ? "在线听力" : image ? "预览资料" : "查看资料信息"}</em></button><div className="material-meta"><span>{item.exam} · {item.format}</span><button aria-label={favorites.includes(item.id) ? "取消收藏" : "收藏资料"} onClick={() => toggleFavorite(item.id, "material")}>{favorites.includes(item.id) ? "♥" : "♡"}</button></div><h3>{item.title}</h3><p>{item.meta ?? `${item.category} · ${formatBytes(item.sizeBytes)}`}</p>{audio ? <button type="button" className="audio-material-cta" onClick={() => setPreview(item)} aria-label={`在线听：${item.title}`}><span aria-hidden="true">▶</span> 在线听 <small>无需下载</small></button> : null}</article>; })}</div><nav className="material-pagination" aria-label="资料分页"><p>第 <b>{materialPage}</b> / {materialTotalPages} 页 · 本页 {libraryItems.length} 份 · 共 {materialTotal} 份</p><div><button disabled={materialPage === 1} onClick={() => changeMaterialPage(1)}>首页</button><button disabled={materialPage === 1} onClick={() => changeMaterialPage(materialPage - 1)}>← 上一页</button>{materialPageNumbers.map((page) => <button key={page} className={page === materialPage ? "active" : ""} aria-current={page === materialPage ? "page" : undefined} onClick={() => changeMaterialPage(page)}>{page}</button>)}<button disabled={materialPage === materialTotalPages} onClick={() => changeMaterialPage(materialPage + 1)}>下一页 →</button><button disabled={materialPage === materialTotalPages} onClick={() => changeMaterialPage(materialTotalPages)}>末页</button></div></nav></> : <div className="library-state"><b>没有找到匹配资料</b><span>换一个关键词，或者切回“推荐”查看最新真题。</span><button onClick={() => { setLibraryQuery(""); setLibraryFilter("recommend"); setMaterialPage(1); }}>查看推荐资料</button></div>}
@@ -2388,7 +2387,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
           <header>
             <small>{paperBundlePreview.exam} · PAST PAPER SET · FREE MATERIALS</small>
             <h2 id="paper-bundle-title">{paperBundlePreview.year} 年 {paperBundlePreview.month} 月真题 · {paperBundlePreview.label}</h2>
-            <p>{auth.current ? "已收录的原卷和听力可免费在线查看或下载。" : "原卷与已收录听力按套整理，注册免费账号后可下载。"}</p>
+            <p>{auth.current ? "已收录的原卷、听力和答案解析可免费查看或下载。" : "原卷、听力和已收录的答案解析按套整理，注册免费账号后可查看。"}</p>
           </header>
           <div className="paper-bundle-files">
             <section>
@@ -2400,12 +2399,11 @@ export default function Home({ view: initialView = "home", initialWall }: { view
               <p className="listening-note">{paperBundlePreview.listeningNote}</p>
               {paperBundleAudioFiles.length ? <div className="bundle-audio-list">{paperBundleAudioFiles.map((file) => <div key={`${file.id}-${file.sourceSetNumber ?? "own"}`}><span><b>{file.sourceSetNumber ? `第${file.sourceSetNumber}套 · ` : ""}{file.title}</b><small>{file.format} · {formatBytes(file.sizeBytes)}</small></span>{auth.current && file.materialId ? <MaterialAudioPlayer key={file.materialId} materialId={file.materialId} title={file.title} /> : file.materialId ? <button className="locked-audio" onClick={requestFreeAccountForMaterial}>免费注册后播放 →</button> : <button className="locked-audio" disabled>音频正在入库</button>}</div>)}</div> : <p className="bundle-empty">这套试卷暂未提供可播放的音频。</p>}
             </section>
-            {paperBundleExplanation ? <section className="exam-explanation-section">
-              <div className="bundle-file-title"><span>解</span><div><h3>学习解析</h3><small>DeepSeek AI 生成 · 查看解析覆盖范围</small></div></div>
-              <a href={paperBundleExplanation} target="_blank" rel="noopener noreferrer">打开本套解析 <span aria-hidden="true">↗</span></a>
-            </section> : <section className="exam-explanation-section">
-              <div className="bundle-file-title"><span>解</span><div><h3>学习解析</h3><small>对应答案册待核对</small></div></div>
-            </section>}
+            <section className={`answer-bundle-section ${paperBundlePreview.answerStatus}`}>
+              <div className="bundle-file-title"><span>解</span><div><h3>答案解析</h3><small className={`answer-status ${paperBundlePreview.answerStatus}`}>{paperBundlePreview.answerLabel}</small></div></div>
+              <p className="answer-note">{paperBundlePreview.answerNote}</p>
+              {paperBundleAnswerFiles.length ? <div className="bundle-file-list">{paperBundleAnswerFiles.map((file) => auth.current && file.materialId ? <a key={file.id} href={materialDownloadUrl(file)} target="_blank" rel="noreferrer"><span><b>{file.supplemental ? "专项补充 · " : ""}{file.title}</b><small>{file.sections?.length ? `${file.sections.map((section) => practiceSections.find((item) => item.key === section)?.label ?? section).join(" / ")} · ` : ""}{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>查看 / 下载 →</strong></a> : file.materialId ? <button key={file.id} className="locked-file" onClick={requestFreeAccountForMaterial}><span><b>{file.supplemental ? "专项补充 · " : ""}{file.title}</b><small>{file.sections?.length ? `${file.sections.map((section) => practiceSections.find((item) => item.key === section)?.label ?? section).join(" / ")} · ` : ""}{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>免费注册后下载 →</strong></button> : <button key={file.id} className="locked-file unavailable-file" disabled><span><b>{file.supplemental ? "专项补充 · " : ""}{file.title}</b><small>{file.sections?.length ? `${file.sections.map((section) => practiceSections.find((item) => item.key === section)?.label ?? section).join(" / ")} · ` : ""}{file.format} · {formatBytes(file.sizeBytes)}</small></span><strong>正在入库</strong></button>)}</div> : <p className="bundle-empty">这套试卷暂未收录原版解析。</p>}
+            </section>
           </div>
           <footer><span>{auth.current ? "免费账号校验后按需加载资料" : "注册免费账号后即可下载全部资料"}</span><button className={auth.current ? "" : "modal-member-cta"} onClick={auth.current ? () => setPaperBundlePreview(null) : requestFreeAccountForMaterial}>{auth.current ? "继续看其他套题" : "免费注册并下载"}</button></footer>
         </section>

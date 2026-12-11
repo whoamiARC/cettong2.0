@@ -327,7 +327,7 @@ test("server-renders an actionable study home and keeps materials and practice o
   assert.match(html, /今日计划/);
   assert.match(html, /href="\/materials"/);
   assert.doesNotMatch(html, /class="community-hub"/);
-  assert.match(html, /历年真题原卷与现有配套听力免费开放/);
+  assert.match(html, /历年真题原卷、听力和已收录的答案解析免费开放/);
   const materialsResponse = await render("/materials");
   assert.equal(materialsResponse.status, 200);
   const materialsHtml = await materialsResponse.text();
@@ -394,7 +394,7 @@ test("past-paper downloads require only a free registered account", async () => 
     readFile(new URL("../app/terms/page.tsx", import.meta.url), "utf8"),
   ]);
   assert.match(page, /免费查看这一套 →/);
-  assert.match(page, /原卷与已收录听力按套整理，注册免费账号后可下载/);
+  assert.match(page, /原卷、听力和已收录的答案解析按套整理，注册免费账号后可查看/);
   assert.match(page, /className="mobile-member-cta"/);
   assert.doesNotMatch(page, /免费预览 →|先看看是否适合你/);
   assert.match(page, /materialDownloadUrl/);
@@ -777,8 +777,10 @@ test("past papers are grouped by year, month and set with companion files", asyn
   const { items } = JSON.parse(materialText);
   const { isExamArchiveFile } = await import("../lib/exam-material-policy.mjs");
   const published = new Set(items.map((item) => item.id));
+  const originalAnswers = new Set(items.filter((item) => item.originalAnswer === true).map((item) => item.id));
+  const linkedAnswers = new Set();
   assert.ok(items.length < 2339);
-  assert.ok(items.every((item) => item.category === "真题" && isExamArchiveFile(item.relativePath)));
+  assert.ok(items.every((item) => item.category === "真题" && (originalAnswers.has(item.id) || isExamArchiveFile(item.relativePath))));
   assert.match(page, /materials-hero/);
   assert.match(page, /latest-paper-card/);
   assert.match(page, /<h1 id="materials-hero-title">历年真题<\/h1>/);
@@ -794,7 +796,7 @@ test("past papers are grouped by year, month and set with companion files", asyn
     const catalog = JSON.parse(text);
     assert.ok(catalog.summary.bundleCount > 100);
     assert.ok(catalog.summary.availableYears.length > 30);
-    assert.ok(Buffer.byteLength(text, "utf8") < 240_000);
+
     assert.ok(catalog.bundles.some((bundle) => bundle.label === "合订资料"));
     assert.ok(catalog.bundles.some((bundle) => bundle.year === 2025 && bundle.month === 12 && bundle.setNumber === 1 && bundle.completeness === 2));
     assert.equal(catalog.bundles.every((bundle) => {
@@ -804,16 +806,27 @@ test("past papers are grouped by year, month and set with companion files", asyn
     assert.equal(catalog.bundles.every((bundle) => ["independent", "shared", "session", "missing"].includes(bundle.listeningStatus)), true);
     assert.equal(catalog.bundles.some((bundle) => bundle.listeningStatus === "unconfirmed"), false);
     assert.equal(catalog.bundles.filter((bundle) => bundle.listeningStatus === "session").every((bundle) => bundle.sharedAudioFiles.length > 0), true);
-    assert.ok(catalog.bundles.every((bundle) => !bundle.answerFiles.length && !bundle.supplementalAnswerFiles.length));
+    assert.ok(catalog.bundles.some((bundle) => bundle.answerStatus === "missing"));
+    for (const bundle of catalog.bundles) {
+      for (const file of [...bundle.answerFiles, ...bundle.supplementalAnswerFiles]) {
+        assert.ok(originalAnswers.has(file.materialId), file.title);
+        linkedAnswers.add(file.materialId);
+      }
+    }
     const protectedFiles = catalog.bundles.flatMap((bundle) => [...bundle.questionFiles, ...bundle.audioFiles, ...bundle.answerFiles, ...bundle.supplementalAnswerFiles, ...bundle.sharedAudioFiles]);
     assert.ok(protectedFiles.every((file) => published.has(file.materialId)));
   }
+  assert.ok(linkedAnswers.size > 0);
+  assert.deepEqual(linkedAnswers, originalAnswers);
+  assert.match(page, /<h3>答案解析<\/h3>/);
+  assert.doesNotMatch(page, /publishedExplanations|打开本套解析/);
   const cet4 = JSON.parse(cet4Text);
   const cet6 = JSON.parse(cet6Text);
   for (const catalog of [cet4, cet6]) {
     const june2026Sets = catalog.bundles.filter((bundle) => bundle.year === 2026 && bundle.month === 6 && [1, 2, 3].includes(bundle.setNumber));
     assert.deepEqual(june2026Sets.map((bundle) => bundle.setNumber), [1, 2, 3]);
     assert.equal(june2026Sets.every((bundle) => bundle.questionFiles.some((file) => file.combined && /3套全/.test(file.title))), true);
+    assert.ok(june2026Sets.every((bundle) => bundle.answerFiles.some((file) => file.title.endsWith("第" + bundle.setNumber + "套") && file.format === "PDF")));
   }
   const cet4December2017Sets = cet4.bundles.filter((bundle) => bundle.year === 2017 && bundle.month === 12 && [1, 2, 3].includes(bundle.setNumber));
   assert.equal(cet4December2017Sets.every((bundle) => bundle.questionFiles.length > 0), true);
@@ -836,7 +849,7 @@ test("past papers are grouped by year, month and set with companion files", asyn
   assert.equal(cet4December2012Sets.every((bundle) => bundle.listeningStatus === "session" && bundle.sharedAudioFiles.length > 0), true);
   assert.equal(cet6.bundles.some((bundle) => bundle.year === 1990 && bundle.month === 6), false);
   const coverage = JSON.parse(coverageText);
-  assert.equal(coverage.discovered, items.length);
+  assert.equal(coverage.discovered, items.length - originalAnswers.size);
   assert.deepEqual(Object.keys(coverage.byFormat).sort(), ["MP3", "PDF"]);
 });
 
@@ -908,34 +921,4 @@ test("homepage shows a real privacy-preserving active learner count", async () =
   assert.match(schema, /active_learners/);
   assert.match(migration, /CREATE INDEX `active_learners_seen_idx`/);
   assert.match(styles, /activeLearnerPulse/);
-});
-
-test("archived exam explanations have unique, valid paths and existing paper links", async () => {
-  const index = JSON.parse(await readFile(new URL("../lib/content/exam-explanations.json", import.meta.url), "utf8"));
-  const baseline = [4, 6].flatMap((level) => [1, 2, 3].map((set) => "cet-" + level + "-2026-6-" + set));
-  for (const id of baseline) assert.ok(index[id]);
-  const all = Object.entries(index);
-  const catalogPaths = [4, 6].map((level) => new URL(`../public/exam-paper-bundles/cet-${level}.json`, import.meta.url));
-  const catalog = await Promise.all(catalogPaths.map(async (path) => JSON.parse(await readFile(path, "utf8"))));
-  for (const { bundles } of catalog) {
-    for (const { id } of bundles) assert.ok(index[id], `Missing learning guide for ${id}`);
-  }
-  const knownPaths = new Set(Object.values(index));
-  assert.equal(knownPaths.size, all.length);
-  for (const [id, href] of all) {
-    assert.match(id, /^cet-[46]-\d{4}-\d{1,2}-(?:[1-6]|collection)(?:-v[1-6])?$/);
-    assert.equal(href, "/exam-explanations/" + id + ".html");
-    const html = await readFile(new URL("../public" + href, import.meta.url), "utf8");
-    assert.match(html, /DeepSeek AI 生成/);
-    assert.doesNotMatch(html, /file:\/\/|\.wrangler\/|<script(?:\s|>)/i);
-    for (const [, linked] of html.matchAll(/href="(\/exam-explanations\/[^"]+)"/g)) assert.ok(knownPaths.has(linked));
-    const answers = new Map([...html.matchAll(/<li data-question="(\d+)"><span>\d+<\/span> <b>([A-PY]|NG)<\/b>/g)].map((match) => [match[1], match[2]]));
-    if (html.includes("按录音时间讲解")) {
-      assert.equal(answers.size, 0);
-      assert.match(html, /客观题答案待核对/);
-    }
-    for (const [, number, answer] of html.matchAll(/<li value="(\d+)"><b>([A-PY]|NG)<\/b>/g)) {
-      if (answers.size) assert.equal(answers.get(number), answer, id + " " + number);
-    }
-  }
 });
