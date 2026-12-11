@@ -57,18 +57,23 @@ export function wechatTextReply(toUser: string, fromUser: string, content: strin
 </xml>`;
 }
 
-export async function setWechatFollower(openidHash: string, subscribed: boolean) {
-  const d1 = runtimeEnv().DB;
-  if (!d1) throw new Error("D1 binding DB is unavailable");
-  const now = Date.now();
-  await d1.prepare(`
+function followerUpsert(d1: D1Database, openidHash: string, subscribed: boolean, now: number, newIssueId: string | null = null) {
+  return d1.prepare(`
     INSERT INTO wechat_followers (openid_hash, subscribed, followed_at, updated_at)
-    VALUES (?, ?, ?, ?)
+    SELECT ?, ?, ?, ?
+    WHERE ? IS NULL OR NOT EXISTS (SELECT 1 FROM wechat_auth_codes WHERE id = ?)
     ON CONFLICT(openid_hash) DO UPDATE SET
       subscribed = excluded.subscribed,
       followed_at = CASE WHEN excluded.subscribed = 1 THEN excluded.followed_at ELSE wechat_followers.followed_at END,
       updated_at = excluded.updated_at
-  `).bind(openidHash, subscribed ? 1 : 0, now, now).run();
+  `).bind(openidHash, subscribed ? 1 : 0, now, now, newIssueId, newIssueId);
+}
+
+export async function setWechatFollower(openidHash: string, subscribed: boolean) {
+  const d1 = runtimeEnv().DB;
+  if (!d1) throw new Error("D1 binding DB is unavailable");
+  const now = Date.now();
+  await followerUpsert(d1, openidHash, subscribed, now).run();
   if (!subscribed) {
     await d1.prepare("UPDATE wechat_auth_codes SET consumed_at = ? WHERE openid_hash = ? AND consumed_at IS NULL")
       .bind(now, openidHash).run();
@@ -77,24 +82,46 @@ export async function setWechatFollower(openidHash: string, subscribed: boolean)
   }
 }
 
-export async function issueWechatCode(openidHash: string, purpose: WechatCodePurpose) {
+export async function issueWechatCode(openidHash: string, purpose: WechatCodePurpose, messageKey?: string) {
   const d1 = runtimeEnv().DB;
   if (!d1) throw new Error("D1 binding DB is unavailable");
+  const pepper = requiredSecret("WECHAT_CODE_PEPPER");
+  const source = messageKey ? JSON.stringify([openidHash, purpose, messageKey]) : undefined;
+  const id = source ? hmacHex(pepper, "wechat-issue:" + source) : randomUUID();
   const now = Date.now();
-  await setWechatFollower(openidHash, true);
-  await d1.prepare("UPDATE wechat_auth_codes SET consumed_at = ? WHERE openid_hash = ? AND purpose = ? AND consumed_at IS NULL")
-    .bind(now, openidHash, purpose).run();
+  const candidates = Array.from({ length: 5 }, (_, attempt) => {
+    const number = source
+      ? 100000 + Number.parseInt(hmacHex(pepper, "wechat-otp:" + attempt + ":" + source).slice(0, 13), 16) % 900000
+      : randomInt(100000, 1000000);
+    const code = String(number);
+    return { code, hash: hashWechatCode(code) };
+  });
+  type IssuedCode = { code_hash: string; expires_at: number; consumed_at: number | null };
 
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const code = String(randomInt(100000, 1000000));
+  for (const candidate of candidates) {
     try {
-      await d1.prepare(`
-        INSERT INTO wechat_auth_codes (id, openid_hash, code_hash, purpose, expires_at, consumed_at, created_at)
-        VALUES (?, ?, ?, ?, ?, NULL, ?)
-      `).bind(randomUUID(), openidHash, hashWechatCode(code), purpose, now + CODE_TTL_MS, now).run();
-      return code;
+      // A retry does not change follower state or invalidate a newer code. All writes roll back on a collision.
+      const [, , , lookup] = await d1.batch<IssuedCode>([
+        followerUpsert(d1, openidHash, true, now, id),
+        d1.prepare(`
+          UPDATE wechat_auth_codes SET consumed_at = ?
+          WHERE openid_hash = ? AND purpose = ? AND consumed_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM wechat_auth_codes WHERE id = ?)
+        `).bind(now, openidHash, purpose, id),
+        d1.prepare(`
+          INSERT INTO wechat_auth_codes (id, openid_hash, code_hash, purpose, expires_at, consumed_at, created_at)
+          SELECT ?, ?, ?, ?, ?, NULL, ?
+          WHERE NOT EXISTS (SELECT 1 FROM wechat_auth_codes WHERE id = ?)
+        `).bind(id, openidHash, candidate.hash, purpose, now + CODE_TTL_MS, now, id),
+        d1.prepare("SELECT code_hash, expires_at, consumed_at FROM wechat_auth_codes WHERE id = ?").bind(id),
+      ]);
+      const issued = lookup.results[0];
+      if (!issued || issued.consumed_at !== null || issued.expires_at <= Date.now()) return null;
+      const recorded = candidates.find(({ hash }) => hash === issued.code_hash);
+      if (!recorded) throw new Error("Unable to match issued WeChat code");
+      return recorded.code;
     } catch (error) {
-      if (attempt === 4) throw error;
+      if (!(error instanceof Error) || !error.message.includes("UNIQUE constraint failed: wechat_auth_codes.code_hash")) throw error;
     }
   }
   throw new Error("Unable to issue a unique WeChat code");

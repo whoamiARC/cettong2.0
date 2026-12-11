@@ -51,14 +51,29 @@ export async function POST(request: Request) {
     isSubscribe: messageType === "event" && event === "subscribe",
   });
 
-  if (intent === "recovery") {
-    const code = await issueWechatCode(openidHash, "recovery");
-    return xmlResponse(wechatTextReply(openid, officialAccount, `【${PLATFORM_ACCOUNT.name} · 找回码】${code}\n10分钟内有效且仅可使用一次，重新获取后旧码立即失效。回到 www.cettong.com，选择“公众号验证 / 找回 → 找回账号”，网站会显示你的登录账号，并让你设置新密码。`));
-  }
-
-  if (intent === "login") {
-    const code = await issueWechatCode(openidHash, "login");
-    return xmlResponse(wechatTextReply(openid, officialAccount, `【${PLATFORM_ACCOUNT.name} · 验证码】${code}\n10分钟内有效且仅可使用一次，重新获取后旧码立即失效。回到 www.cettong.com 输入验证码；首次使用验证成功后，由你自己设置用户名和密码。请勿把验证码发给其他人。`));
+  if (intent === "recovery" || intent === "login") {
+    const msgId = readWechatXmlField(xml, "MsgId");
+    const created = readWechatXmlField(xml, "CreateTime");
+    const messageKey = /^\d{1,24}$/.test(msgId)
+      ? "message:" + msgId
+      : messageType === "event" && /^\d{10}$/.test(created) ? "event:" + created + ":" + event + ":" + eventKey : undefined;
+    const issueStarted = performance.now();
+    let code: string | null;
+    try {
+      code = await issueWechatCode(openidHash, intent, messageKey);
+    } catch {
+      console.error("WeChat verification reply could not issue a code", { purpose: intent });
+      const command = intent === "recovery" ? PLATFORM_ACCOUNT.recoveryCommand : PLATFORM_ACCOUNT.loginCommand;
+      return xmlResponse(wechatTextReply(openid, officialAccount, `暂时无法生成验证码，请稍后重新发送“${command}”。`));
+    }
+    const processingMs = Math.round(performance.now() - issueStarted);
+    console.info("WeChat verification callback", { purpose: intent, processingMs, replied: code !== null });
+    if (!code) return new Response("success");
+    const guidance = intent === "recovery"
+      ? "回到 www.cettong.com，选择“公众号验证 / 找回 → 找回账号”，网站会显示你的登录账号，并让你设置新密码。"
+      : "回到 www.cettong.com 输入验证码；首次使用验证成功后，由你自己设置用户名和密码。请勿把验证码发给其他人。";
+    const label = intent === "recovery" ? "找回码" : "验证码";
+    return xmlResponse(wechatTextReply(openid, officialAccount, `【${PLATFORM_ACCOUNT.name} · ${label}】${code}\n10分钟内有效且仅可使用一次，重新获取后旧码立即失效。${guidance}`));
   }
 
   if (intent === "products") {
