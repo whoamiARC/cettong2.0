@@ -1,12 +1,11 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
-import { adsenseClientId, adsensePublisherRecord, adsenseRequestHeaders, type AdSenseEnv } from "../lib/adsense";
 import { retiredMaterialPaths } from "../lib/exam-material-policy.mjs";
 
 const retiredMaterialAssets = new Set(retiredMaterialPaths);
 
-interface Env extends AdSenseEnv {
+interface Env {
   ASSETS: Fetcher;
   RELAY_SECRET?: string;
   DB: D1Database;
@@ -74,24 +73,6 @@ const worker = {
       return Response.redirect(url.toString(), 308);
     }
 
-    if (url.pathname === "/ads.txt") {
-      const client = adsenseClientId(env.ADSENSE_CLIENT_ID);
-      const publicSite = url.origin === "https://www.cettong.com";
-      const available = publicSite && client;
-      const headers = {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": available ? "public, max-age=300" : "no-store",
-        "X-Content-Type-Options": "nosniff",
-      };
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        return new Response("Method not allowed", { status: 405, headers: { ...headers, Allow: "GET, HEAD" } });
-      }
-      return new Response(request.method === "HEAD" ? null : available ? adsensePublisherRecord(client) : "Not found\n", {
-        status: available ? 200 : 404,
-        headers,
-      });
-    }
-
     if (retiredMaterialAssets.has(url.pathname)) {
       return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
@@ -114,7 +95,7 @@ const worker = {
       }, allowedWidths);
     }
 
-    return handler.fetch(new Request(request, { headers: adsenseRequestHeaders(request, env) }), env, ctx);
+    return handler.fetch(request, env, ctx);
   },
 };
 

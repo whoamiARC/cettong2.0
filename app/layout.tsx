@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
-import { ADSENSE_CLIENT_HEADER, ADSENSE_ENABLED_HEADER, adsenseClientId } from "@/lib/adsense";
 import { SITE_URL } from "@/lib/site";
 import SupportPrompt from "./support-prompt";
 import "./globals.css";
@@ -47,15 +45,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const requestHeaders = await headers();
-  const client = adsenseClientId(requestHeaders.get(ADSENSE_CLIENT_HEADER));
-  const adsEnabled = client && requestHeaders.get(ADSENSE_ENABLED_HEADER) === "true";
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="zh-CN">
-    <head>
-      {client && <meta name="google-adsense-account" content={client} />}
-      {adsEnabled && <script async crossOrigin="anonymous" src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`} />}
-    </head>
     <body>{children}<SupportPrompt /></body>
   </html>;
 }

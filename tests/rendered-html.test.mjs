@@ -254,67 +254,14 @@ test("trial persistence and account restoration retain their isolation guards", 
   assert.match(page, /syncController\.abort\(\); wordFocusRequestRef\.current\?\.abort\(\)/);
 });
 
-// Synthetic fixture only: these tests inspect HTML and never fetch an ad.
-const testAdSenseClient = "ca-pub-1111222233334444";
-const testAdSenseEnv = { ADSENSE_CLIENT_ID: testAdSenseClient, ADSENSE_ADS_ENABLED: "true" };
-
-test("AdSense verification works before ads are enabled, then enables one async script", async () => {
-  const verification = await render("https://www.cettong.com/", { ADSENSE_CLIENT_ID: testAdSenseClient });
-  assert.equal(verification.status, 200);
-  const verificationHtml = await verification.text();
-  const head = verificationHtml.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? "";
-  assert.match(head, /<meta name="google-adsense-account" content="ca-pub-1111222233334444"/);
-  assert.doesNotMatch(verificationHtml, /pagead2\.googlesyndication\.com/);
-
-  const enabled = await render("https://www.cettong.com/", testAdSenseEnv);
-  const enabledHtml = await enabled.text();
-  const scripts = enabledHtml.match(/<script\b[^>]*src="https:\/\/pagead2\.googlesyndication\.com[^>]*>/g) ?? [];
-  assert.equal(scripts.length, 1);
-  assert.match(scripts[0], /\basync(?:=|\s|>)/);
-  assert.match(scripts[0], /crossorigin="anonymous"/i);
-  assert.match(scripts[0], /client=ca-pub-1111222233334444/);
-  assert.match(enabledHtml, /全部真题资料免费开放/);
-});
-
-test("ads.txt serves the same publisher, supports HEAD, and redirects the apex domain", async () => {
-  const response = await render("https://www.cettong.com/ads.txt", testAdSenseEnv);
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
-  assert.equal(await response.text(), "google.com, pub-1111222233334444, DIRECT, f08c47fec0942fa0\n");
-  const head = await render("https://www.cettong.com/ads.txt", testAdSenseEnv, { method: "HEAD" });
-  assert.equal(head.status, 200);
-  assert.equal(await head.text(), "");
-  const post = await render("https://www.cettong.com/ads.txt", testAdSenseEnv, { method: "POST" });
-  assert.equal(post.status, 405);
-  assert.equal(post.headers.get("allow"), "GET, HEAD");
-  const apex = await render("http://cettong.com/ads.txt", testAdSenseEnv);
-  assert.equal(apex.status, 308);
-  assert.equal(apex.headers.get("location"), "https://www.cettong.com/ads.txt");
-});
-
-test("missing or malformed publisher settings cannot load ads or authorize a seller", async () => {
-  for (const client of [undefined, "", "ca-pub-0000000000000000", "pub-1111222233334444", "ca-pub-123", 'ca-pub-1111222233334444" onclick="bad']) {
-    const env = { ADSENSE_CLIENT_ID: client, ADSENSE_ADS_ENABLED: "true" };
-    const html = await (await render("https://www.cettong.com/", env)).text();
-    assert.doesNotMatch(html, /google-adsense-account|pagead2\.googlesyndication\.com/);
-    const record = await render("https://www.cettong.com/ads.txt", env);
-    assert.equal(record.status, 404);
-    assert.equal(record.headers.get("cache-control"), "no-store");
+test("legacy AdSense settings cannot load ads or authorize a seller", async () => {
+  const env = { ADSENSE_CLIENT_ID: "ca-pub-1111222233334444", ADSENSE_ADS_ENABLED: "true" };
+  for (const path of ["/", "/materials", "/speaking", "/privacy"]) {
+    const page = await render("https://www.cettong.com" + path, env);
+    assert.equal(page.status, 200);
+    assert.doesNotMatch(await page.text(), /google-adsense-account|googlesyndication\.com/);
   }
-});
-
-test("previews and forged request headers cannot enable AdSense", async () => {
-  for (const origin of ["http://localhost", "https://preview.workers.dev", "https://www.cettong.com.evil.test"]) {
-    const html = await (await render(`${origin}/`, testAdSenseEnv)).text();
-    assert.doesNotMatch(html, /google-adsense-account|pagead2\.googlesyndication\.com/);
-    assert.equal((await render(`${origin}/ads.txt`, testAdSenseEnv)).status, 404);
-  }
-  const forged = { headers: { accept: "text/html", "x-cettong-adsense-client": testAdSenseClient, "x-cettong-adsense-enabled": "true" } };
-  const html = await (await render("https://www.cettong.com/", {}, forged)).text();
-  assert.doesNotMatch(html, /google-adsense-account|pagead2\.googlesyndication\.com/);
-  const disabledHtml = await (await render("https://www.cettong.com/", { ADSENSE_CLIENT_ID: testAdSenseClient, ADSENSE_ADS_ENABLED: "false" }, forged)).text();
-  assert.match(disabledHtml, /google-adsense-account/);
-  assert.doesNotMatch(disabledHtml, /pagead2\.googlesyndication\.com/);
+  assert.equal((await render("https://www.cettong.com/ads.txt", env)).status, 404);
 });
 
 test("server-renders an actionable study home and keeps materials and practice on their own pages", async () => {
