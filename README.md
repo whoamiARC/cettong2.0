@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://www.cettong.com/"><img src="./docs/cettong-koi-night.png" width="100%" alt="CET通 2.0 · 开源四六级备考平台。黑底白字，像素锦鲤在月下跃出水面。"></a>
+  <a href="https://www.cettong.com/"><img src="./docs/cettong-flame-leap.png" width="100%" alt="CET通 2.0 · 开源四六级备考平台。黑底上，橙红色像素火焰向右上方跃起，焰心里藏着一尾白鱼。"></a>
 </p>
 
 <div align="center">
