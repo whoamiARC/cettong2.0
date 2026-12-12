@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://www.cettong.com/"><img src="./docs/cettong-banner.png" width="100%" alt="CET通 · 开源四六级备考平台，戴耳机的小猫坐在飞翔的书上"></a>
+  <a href="https://www.cettong.com/"><img src="./docs/cettong-learning.png" width="100%" alt="CET通 2.0 · 开源四六级备考平台，墨绿色纸页形成上升的阶梯"></a>
 </p>
 
 <div align="center">
