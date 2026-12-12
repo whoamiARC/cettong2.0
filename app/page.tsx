@@ -1105,6 +1105,8 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         "word-cursors",
         "word-mode",
         "word-history",
+        "guide-CET-4",
+        "guide-CET-6",
       ].forEach((name) => localStorage.removeItem(studyStorageKey(storageScope, name)));
       setAccountDeleteOpen(false);
       setAccountDeleteForm({ password: "", verificationCode: "", confirmation: "" });
@@ -1808,7 +1810,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         {view === "me" ? <MyLearning onCopyGroup={copyQQGroup} ready={authReady} name={auth.current?.user.displayName} onAccount={openAccount} /> : null}
         {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
         {view === "message-wall" ? <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} initialRead={wallRead} onRegister={openRegistrationAuth} /> : null}
-        {view === "learn" ? <ExamGuide exam={exam} onExamChange={changeExam} /> : null}
+        {view === "learn" ? <ExamGuide key={storageScope} storageKey={studyStorageKey(storageScope, "guide-" + exam)} day={today} exam={exam} onExamChange={changeExam} /> : null}
         {view === "practice" ? <>
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}
         {entryError ? <section className="entry-error" role="alert"><p>{entryError}</p><a href="/review">返回错题本</a><a href="/practice">继续日常练习</a></section> : null}

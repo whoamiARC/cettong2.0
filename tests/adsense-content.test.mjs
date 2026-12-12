@@ -31,6 +31,17 @@ test("public learning guides return substantive examples in the initial HTML", a
   }
 });
 
+test("guide includes in-page drills, review aids and a complete exam checklist", async () => {
+  const html = await render("/learn");
+  for (const snippet of ["今天练什么", "训练题型", "随堂小测", "阅读 40 分钟", "出门前核对",
+    "长句怎么拆", "自练话题", "听力满分 249", "合计满分 212", "考试规则"]) {
+    assert.ok(html.includes(snippet), snippet);
+  }
+  for (const id of ["quiz", "plan", "methods", "examples", "paper", "rules"]) {
+    assert.ok(html.includes('href="#guide-' + id + '"') && html.includes('id="guide-' + id + '"'), id);
+  }
+});
+
 test("homepage and study tools visibly link to the guides", async () => {
   const checks = [
     ["/", "/learn/reading"],
