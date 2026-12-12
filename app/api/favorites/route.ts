@@ -9,16 +9,29 @@ export async function GET(request: Request) {
   try {
     const { user } = await requireSession(request);
     const db = getDb();
-    const items = await db.select().from(favorites).where(and(eq(favorites.userId, user.id), inArray(favorites.targetType, ["question", "word"]))).orderBy(desc(favorites.createdAt)).limit(200);
-    const questionIds = items.filter((item) => item.targetType === "question").map((item) => item.targetId);
-    const wordIds = items.filter((item) => item.targetType === "word").map((item) => item.targetId);
-    const questionItems = questionIds.length ? await db.select({ id: questions.id, title: questions.stem, subtitle: questionSets.title, detail: questions.explanation }).from(questions).innerJoin(questionSets, eq(questions.setId, questionSets.id)).where(inArray(questions.id, questionIds)) : [];
-    const wordItems = wordIds.length ? await db.select({ id: vocabulary.id, title: vocabulary.word, subtitle: vocabulary.phonetic, detail: vocabulary.meaning }).from(vocabulary).where(inArray(vocabulary.id, wordIds)) : [];
-    const details = new Map([...questionItems, ...wordItems].map((item) => [item.id, item]));
-    return Response.json({ favorites: items.filter((item) => item.targetType === "word" || findApprovedAiQuestion(item.targetId)).map((item) => {
-      const linked = details.get(item.targetId);
-      return { ...item, title: item.title || linked?.title || "", subtitle: item.subtitle || linked?.subtitle || "", detail: item.detail || linked?.detail || "" };
-    }) });
+    // One bounded query, even for a full book of 200 entries. Keep custom
+    // saved text and use catalog data only for missing fields.
+    const rows = await db.select({
+      item: favorites,
+      questionTitle: questions.stem, setTitle: questionSets.title, explanation: questions.explanation,
+      word: vocabulary.word, phonetic: vocabulary.phonetic, meaning: vocabulary.meaning,
+    }).from(favorites)
+      .leftJoin(questions, and(eq(favorites.targetType, "question"), eq(favorites.targetId, questions.id)))
+      .leftJoin(questionSets, eq(questions.setId, questionSets.id))
+      .leftJoin(vocabulary, and(eq(favorites.targetType, "word"), eq(favorites.targetId, vocabulary.id)))
+      .where(and(eq(favorites.userId, user.id), inArray(favorites.targetType, ["question", "word"])))
+      .orderBy(desc(favorites.createdAt)).limit(200);
+    const results = rows.flatMap(({ item, questionTitle, setTitle, explanation, word, phonetic, meaning }) => {
+      const isWord = item.targetType === "word";
+      if (!isWord && !findApprovedAiQuestion(item.targetId)) return [];
+      return [{
+        ...item,
+        title: item.title || (isWord ? word : questionTitle) || "",
+        subtitle: item.subtitle || (isWord ? phonetic : setTitle) || "",
+        detail: item.detail || (isWord ? meaning : explanation) || "",
+      }];
+    });
+    return Response.json({ favorites: results });
   } catch (error) {
     return jsonError(error);
   }

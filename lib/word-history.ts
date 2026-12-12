@@ -51,12 +51,21 @@ export function recordStudiedWord(history: StudiedWord[], word: { id: string; wo
   return [...history.filter((item) => item.wordId !== word.id), saved];
 }
 
-export function localHistoryPage(history: StudiedWord[], options: ReturnType<typeof historyOptions>) {
+const compareWords = new Intl.Collator("en").compare;
+
+export function filterHistory(history: StudiedWord[], options: ReturnType<typeof historyOptions>) {
   const query = options.query.toLocaleLowerCase();
-  const filtered = history.filter((item) => (!options.exam || item.exam === options.exam) && (!query || item.word.toLocaleLowerCase().includes(query) || item.meaning.toLocaleLowerCase().includes(query)))
-    .sort((a, b) => a.word.localeCompare(b.word, "en") || a.exam.localeCompare(b.exam) || a.wordId.localeCompare(b.wordId));
-  const page = Math.min(options.page, Math.max(1, Math.ceil(filtered.length / WORD_HISTORY_PAGE_SIZE)));
+  return history.filter((item) => (!options.exam || item.exam === options.exam) && (!query || item.word.toLocaleLowerCase().includes(query) || item.meaning.toLocaleLowerCase().includes(query)))
+    .sort((a, b) => compareWords(a.word, b.word) || a.exam.localeCompare(b.exam) || a.wordId.localeCompare(b.wordId));
+}
+
+export function historySlice(filtered: StudiedWord[], requested: number) {
+  const page = Math.min(requested, Math.max(1, Math.ceil(filtered.length / WORD_HISTORY_PAGE_SIZE)));
   return { words: filtered.slice((page - 1) * WORD_HISTORY_PAGE_SIZE, page * WORD_HISTORY_PAGE_SIZE), total: filtered.length, page, pageSize: WORD_HISTORY_PAGE_SIZE };
+}
+
+export function localHistoryPage(history: StudiedWord[], options: ReturnType<typeof historyOptions>) {
+  return historySlice(filterHistory(history, options), options.page);
 }
 
 // Browsing is separate from the learning cursor and never marks a word as studied.

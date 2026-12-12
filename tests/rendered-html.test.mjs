@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+// Deployment-only checks run when operators supply these private documents.
+async function deploymentFile(t, path) {
+  try { return await readFile(new URL(path, import.meta.url), "utf8"); }
+  catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    t.skip("Deployment file not present: " + path);
+    return null;
+  }
+}
+
 async function render(path = "/", env = {}, requestInit = {}) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
@@ -187,9 +197,9 @@ test("study pages preload only the data they use before hydration", async () => 
   assert.doesNotMatch(home, /<link rel="preload" href="\/practice-data\//);
 
   const practice = await (await render("/practice?exam=CET-6&section=reading")).text();
-  const revision = practice.match(/<link rel="preload" href="\/practice-data\/snapshots\/([a-f0-9]{64})\.json" as="fetch"/)?.[1];
+  const revision = practice.match(/<link rel="preload" href="\/practice-data\/snapshots\/repeat-v1\/([a-f0-9]{64})\.json" as="fetch"/)?.[1];
   assert.ok(revision);
-  const bank = JSON.parse(await readFile(new URL(`../dist/client/practice-data/snapshots/${revision}.json`, import.meta.url), "utf8"));
+  const bank = JSON.parse(await readFile(new URL(`../dist/client/practice-data/snapshots/repeat-v1/${revision}.json`, import.meta.url), "utf8"));
   assert.equal(bank.revision, revision);
   assert.ok(bank.questions.length > 0);
 
@@ -333,7 +343,7 @@ test("full practice mode keeps six sections, annual heatmap", async () => {
 });
 
 test("vocabulary sessions finish cleanly and use the complete authorized bank", async () => {
-  const [page, vocabularyRoute, favoritesRoute, wrongbookRoute, schema, migration, favoriteMigration, audit] = await Promise.all([
+  const [page, vocabularyRoute, favoritesRoute, wrongbookRoute, schema, migration, favoriteMigration] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/api/vocabulary/daily/route.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/favorites/route.ts", import.meta.url), "utf8"),
@@ -341,7 +351,6 @@ test("vocabulary sessions finish cleanly and use the complete authorized bank", 
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0009_rainy_ben_grimm.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0010_abnormal_colleen_wing.sql", import.meta.url), "utf8"),
-    readFile(new URL("../generated/vocabulary-audit.json", import.meta.url), "utf8"),
   ]);
   assert.match(page, /今天的 \{targets\.words\} 个词已达标/);
   assert.match(page, /Finish · 完成今日背词/);
@@ -367,6 +376,11 @@ test("vocabulary sessions finish cleanly and use the complete authorized bank", 
   assert.match(schema, /wrongCount: integer\("wrong_count"\)/);
   assert.match(migration, /ALTER TABLE `word_progress` ADD `wrong_count`/);
   assert.match(favoriteMigration, /ALTER TABLE `favorites` ADD `title`/);
+});
+
+test("deployed vocabulary audit covers both exams without gaps", async (t) => {
+  const audit = await deploymentFile(t, "../generated/vocabulary-audit.json");
+  if (audit === null) return;
   const vocabularyAudit = JSON.parse(audit);
   assert.equal(vocabularyAudit.total, 9951);
   assert.equal(vocabularyAudit.examCounts["CET-4"], 4428);
@@ -384,8 +398,10 @@ test("mobile paths keep practice lightweight and defer large word batches", asyn
   assert.doesNotMatch(page, /fetch\("\/practice-source-catalog\.json"/);
   assert.doesNotMatch(page, /practice-source-catalog\/\$\{targetExam\.toLowerCase\(\)\}-\$\{targetSection\}\.json/);
   assert.doesNotMatch(page, /sourceDocumentOpen|practiceSourcePreview/);
-  assert.match(page, /if \(!questionBankRequired\) return/);
-  assert.match(page, /\/practice-data\/snapshots\//);
+  const bankHook = await readFile(new URL("../app/use-practice-bank.ts", import.meta.url), "utf8");
+  assert.match(page, /usePracticeBank\(questionBankRequired\)/);
+  assert.match(bankHook, /if \(!questionBankRequired\) return/);
+  assert.match(bankHook, /\/practice-data\/snapshots\//);
   assert.doesNotMatch(page, /-summary\.json/);
   assert.match(page, /nudgeHorizontal/);
   assert.match(page, /左右滑动查看全年 365 天/);
@@ -436,7 +452,7 @@ test("account security supports password changes and confirmed permanent deletio
 });
 
 test("official-account verification creates unified username credentials and supports secure recovery", async () => {
-  const [page, schema, registerRoute, loginRoute, wechatRoute, setupRoute, callbackRoute, wechatAuth, wechatMigration, usernameMigration, password, auth, platformSource, unifiedAccountDoc, passwordModule, platformModule] = await Promise.all([
+  const [page, schema, registerRoute, loginRoute, wechatRoute, setupRoute, callbackRoute, wechatAuth, wechatMigration, usernameMigration, password, auth, platformSource, passwordModule, platformModule] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../db/schema.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/auth/register/route.ts", import.meta.url), "utf8"),
@@ -450,7 +466,6 @@ test("official-account verification creates unified username credentials and sup
     readFile(new URL("../lib/password.ts", import.meta.url), "utf8"),
     readFile(new URL("../lib/auth.ts", import.meta.url), "utf8"),
     readFile(new URL("../lib/platform-account.ts", import.meta.url), "utf8"),
-    readFile(new URL("../docs/yuzero-unified-account.md", import.meta.url), "utf8"),
     import(new URL("../lib/password.ts", import.meta.url)),
     import(new URL("../lib/platform-account.ts", import.meta.url)),
   ]);
@@ -495,7 +510,7 @@ test("official-account verification creates unified username credentials and sup
   assert.match(platformSource, /CET通资料/);
   assert.match(platformSource, /YUZERO_LOGIN/);
   assert.doesNotMatch(platformSource, /煜零验证码|煜零找回|CET通验证码|CET通找回密码|CETTONG_LOGIN|CETTONG_RECOVERY/);
-  for (const userFacingSource of [page, callbackRoute, unifiedAccountDoc]) {
+  for (const userFacingSource of [page, callbackRoute]) {
     assert.doesNotMatch(userFacingSource, /煜零验证码|CET通验证码/);
   }
   assert.match(wechatAuth, /randomBytes\(32\)/);
@@ -552,6 +567,12 @@ test("official-account verification creates unified username credentials and sup
   assert.equal(platformModule.classifyOfficialAccountIntent({ content: "", eventKey: "CETTONG_LOGIN" }), null);
   assert.equal(platformModule.classifyOfficialAccountIntent({ content: "", eventKey: "CETTONG_RECOVERY" }), null);
   assert.equal(platformModule.classifyOfficialAccountIntent({ content: "其他产品资料", eventKey: "" }), null);
+});
+
+test("unified account documentation describes stable IDs and cross-domain login", async (t) => {
+  const unifiedAccountDoc = await deploymentFile(t, "../docs/yuzero-unified-account.md");
+  if (unifiedAccountDoc === null) return;
+  assert.doesNotMatch(unifiedAccountDoc, /煜零验证码|CET通验证码/);
   assert.match(unifiedAccountDoc, /`users\.id` 是不可变的煜零科技统一用户 ID/);
   assert.match(unifiedAccountDoc, /不同根域名之间不得直接共享 Cookie/);
   assert.match(unifiedAccountDoc, /短时、一次性且绑定目标产品的授权码/);
@@ -710,11 +731,12 @@ test("homepage shows a real privacy-preserving active learner count", async () =
   const counts = await readFile(new URL("../app/api/community/stats/route.ts", import.meta.url), "utf8");
   assert.match(home, /当前活跃 <b>\{activeLearners \?\? "—"\}<\/b> 人/);
   assert.match(page, /activeLearners=\{learnerCounts\.activeLearners\}/);
-  assert.match(page, /window\.setInterval\(refreshCounts, 60_000\)/);
-  assert.match(page, /Number\.isSafeInteger\(activeLearners\)/);
+  const presence = await readFile(new URL("../app/use-presence.ts", import.meta.url), "utf8");
+  assert.match(presence, /window\.setInterval\(refreshCounts, 60_000\)/);
+  assert.match(presence, /Number\.isSafeInteger\(activeLearners\)/);
   assert.match(counts, /activeLearners: stale \? null : snapshot\.activeLearners/);
   assert.match(counts, /COUNT\(\*\) FROM active_learners WHERE last_seen_at >= \?/);
-  assert.match(page, /10 \* 60_000/);
+  assert.match(presence, /10 \* 60_000/);
   assert.match(route, /ACTIVE_WINDOW_MINUTES \* 60_000/);
   assert.match(route, /HttpOnly/);
   assert.doesNotMatch(route, /cf-connecting-ip|email|displayName/);

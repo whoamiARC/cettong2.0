@@ -1,3 +1,4 @@
+import "./exam-guide.css";
 import type { MouseEvent } from "react";
 import { ListeningExample, ReadingExample, VocabularyExample } from "./worked-examples";
 import { DayPlan, PackList, useGuideProgress } from "./study-session";

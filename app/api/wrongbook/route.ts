@@ -8,12 +8,8 @@ export async function GET(request: Request) {
   try {
     const { user } = await requireSession(request);
     const db = getDb();
-    const rows = await db.select({
+    const questionQuery = db.select({
       questionId: wrongbook.questionId,
-      stem: questions.stem,
-      answer: questions.answer,
-      explanation: questions.explanation,
-      setTitle: questionSets.title,
       exam: questionSets.exam,
       wrongCount: wrongbook.wrongCount,
       correctStreak: wrongbook.correctStreak,
@@ -22,7 +18,7 @@ export async function GET(request: Request) {
     }).from(wrongbook).innerJoin(questions, eq(wrongbook.questionId, questions.id))
       .innerJoin(questionSets, eq(questions.setId, questionSets.id))
       .where(eq(wrongbook.userId, user.id)).orderBy(asc(wrongbook.nextReviewAt)).limit(200);
-    const words = await db.select({
+    const wordQuery = db.select({
       wordId: wordProgress.wordId,
       word: vocabulary.word,
       phonetic: vocabulary.phonetic,
@@ -33,6 +29,7 @@ export async function GET(request: Request) {
       nextReviewAt: wordProgress.nextReviewAt,
     }).from(wordProgress).innerJoin(vocabulary, eq(wordProgress.wordId, vocabulary.id))
       .where(and(eq(wordProgress.userId, user.id), gt(wordProgress.wrongCount, 0))).orderBy(asc(wordProgress.nextReviewAt)).limit(200);
+    const [rows, words] = await db.batch([questionQuery, wordQuery]);
     const items = rows.flatMap((row) => {
       const question = findApprovedAiQuestion(row.questionId);
       if (!question) return [];

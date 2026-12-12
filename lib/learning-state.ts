@@ -11,8 +11,13 @@ export function reviewTime(value?: string | Date | number): number {
 }
 
 export function dueReviews<T extends { nextReviewAt?: string | Date | number }>(items: T[], now: number): T[] {
-  return items.filter((item) => reviewTime(item.nextReviewAt) <= now)
-    .sort((a, b) => reviewTime(a.nextReviewAt) - reviewTime(b.nextReviewAt));
+  // Parse each timestamp once, including legacy ISO strings and missing dates.
+  const due: { item: T; time: number }[] = [];
+  for (const item of items) {
+    const time = reviewTime(item.nextReviewAt);
+    if (time <= now) due.push({ item, time });
+  }
+  return due.sort((a, b) => a.time - b.time).map(({ item }) => item);
 }
 
 export function wordExam(id: string): "CET-4" | "CET-6" | null {

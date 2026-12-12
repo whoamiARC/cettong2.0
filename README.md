@@ -87,7 +87,7 @@ npm run test:learning
 npm run test:exam
 ```
 
-构建后可运行 `node --experimental-strip-types --test tests/*.test.mjs`。完整测试还会读取部署者的统一账号文档和词库审核报告，公开仓库未附带这两份文件。
+构建后可运行 `node --experimental-strip-types --test tests/*.test.mjs`。公开仓库可直接运行测试。仅在缺少部署者的统一账号文档或词库审核报告时，跳过对应的文档检查。
 
 </details>
 

@@ -2,6 +2,8 @@ import { chinaDateKey } from "@/lib/date";
 import { CommunityShortcuts } from "./community-actions";
 import RegisteredLearners from "./registered-learners";
 
+const weekday = new Intl.DateTimeFormat("zh-CN", { weekday: "short", timeZone: "Asia/Shanghai" });
+
 type StudyHomeProps = {
   exam: "CET-4" | "CET-6";
   ready: boolean;
@@ -41,7 +43,7 @@ export default function StudyHome(props: StudyHomeProps) {
     const day = new Date(`${date}T12:00:00+08:00`);
     day.setUTCDate(day.getUTCDate() - 6 + index);
     const key = chinaDateKey(day);
-    return { key, label: day.toLocaleDateString("zh-CN", { weekday: "short", timeZone: "Asia/Shanghai" }), count: ready ? activity[key] ?? 0 : 0 };
+    return { key, label: weekday.format(day), count: ready ? activity[key] ?? 0 : 0 };
   });
   const practiceHref = `/practice?exam=${exam}${started ? "" : "&session=trial&section=reading"}`;
 

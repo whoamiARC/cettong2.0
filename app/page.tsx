@@ -1,54 +1,41 @@
 "use client";
 /* eslint-disable jsx-a11y/no-static-element-interactions, jsx-a11y/media-has-caption -- 每道听力题在播放器下方提供可访问的完整逐字稿 */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { chinaDateKey as todayKey } from "@/lib/date";
 import { studyStorage as localStorage } from "@/lib/study-storage";
 import StudyHome from "./study-home";
-import ExamGuide from "./learn/exam-guide";
+import { emptyDailyActivity, previousDateKey, studySummary, type ActivityMap, type DailyActivity, type ActivityDetailsMap } from "@/lib/study-insights";
 import MyLearning from "./my-learning";
 import { examPackStart, examPackUrl, useExamPack } from "./exam-pack";
 import { AppreciationDialog } from "./community-actions";
 import { trackHomepageEvent } from "./use-homepage-stats";
-import WordHistory from "./word-history";
+import { useStudyValue } from "./use-study-value";
 import WordBrowseNotice, { WordResumeButton } from "./word-browse-notice";
 import { browseWordIndex, readLocalWordHistory, recordStudiedWord } from "@/lib/word-history";
 import { listeningMaterialKey } from "@/lib/listening-material";
 import { followingPracticeSetIndex, indexPracticeBank, preferredPracticeSetIndex } from "@/lib/practice-navigation";
 import { dueReviews, gradeAnswer, reviewTime, wordExam } from "@/lib/learning-state";
-import { CETTONG_PRODUCT, PLATFORM_ACCOUNT } from "@/lib/platform-account";
+import { PLATFORM_ACCOUNT } from "@/lib/platform-account";
 import { practiceSections, type PracticeQuestion, type PracticeSection } from "@/lib/practice-content";
-import { ACTIVE_WINDOW_MINUTES } from "@/lib/presence-cookie";
+import { usePresence } from "./use-presence";
+import { usePracticeBank } from "./use-practice-bank";
 import type { WallSnapshot } from "@/lib/message-wall-data";
 import { useWallReadAhead, type WallRead } from "./message-wall-client";
 import MessageWall from "./message-wall";
 import { productRoutes, productViewForPath, type ProductView } from "@/lib/product-navigation";
 
-const practiceBankUrl = process.env.NEXT_PUBLIC_PRACTICE_REVISION
-  ? `/practice-data/snapshots/${process.env.NEXT_PUBLIC_PRACTICE_REVISION}.json`
-  : "/api/practice/bank";
-const communityStatsUrl = "/api/community/stats";
+const loadGuide = () => import("./learn/exam-guide");
+const ExamGuide = lazy(loadGuide);
+const WordHistory = lazy(() => import("./word-history"));
+
 const accountStatusUrl = "/api/auth/me";
 
 type Exam = "CET-4" | "CET-6";
 type WordMode = "sequential" | "random";
 type Word = { id: string; word: string; phonetic: string; meaning: string; exam?: Exam };
 type WordStats = { known: number; again: number };
-type ActivityMap = Record<string, number>;
-type DailyActivity = {
-  questions: number;
-  correct: number;
-  wrong: number;
-  selfChecked?: number;
-  words: number;
-  known: number;
-  again: number;
-  materials: number;
-  durationSeconds: number;
-  sections: Partial<Record<PracticeSection, number>>;
-};
-type ActivityDetailsMap = Record<string, DailyActivity>;
 type WrongQuestionItem = { questionId: string; stem: string; answer: string; explanation: string; setTitle: string; exam: Exam; wrongCount: number; correctStreak?: number; nextReviewAt?: string | Date | number };
 type WrongWordItem = { wordId: string; word: string; phonetic: string; meaning: string; exam: Exam; wrongCount: number; mastery: number; nextReviewAt?: string | Date | number };
 type FavoriteKind = "question" | "material" | "word";
@@ -100,13 +87,13 @@ function displayPracticeText(value: string) {
   return value.replace(/AI\s*原创/g, "原创");
 }
 
-const chinaDayLabel = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric", weekday: "short" });
-
-function previousDateKey(today: string, daysAgo: number) {
-  const date = new Date(`${today}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - daysAgo);
-  return date.toISOString().slice(0, 10);
+const reviewDayLabel = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric" });
+function reviewLabel(value: WrongQuestionItem["nextReviewAt"], now: number) {
+  const time = reviewTime(value);
+  return time <= now ? "已到复习时间" : "下次复习：" + reviewDayLabel.format(time);
 }
+
+const chinaDayLabel = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "long", day: "numeric", weekday: "short" });
 
 function studyStorageKey(scope: string, name: string) {
   return `cettong-study-v2:${scope}:${name}`;
@@ -114,10 +101,6 @@ function studyStorageKey(scope: string, name: string) {
 
 function wordModeCursorKey(exam: Exam, mode: WordMode) {
   return `${exam}:${mode}`;
-}
-
-function emptyDailyActivity(): DailyActivity {
-  return { questions: 0, correct: 0, wrong: 0, words: 0, known: 0, again: 0, materials: 0, durationSeconds: 0, sections: {} };
 }
 
 function formatStudyDuration(seconds: number) {
@@ -145,13 +128,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const [routeEntry, setRouteEntry] = useState(0);
 
   const questionBankRequired = view === "practice";
-  const showsLearnerCounts = view === "home";
+  const learnerCounts = usePresence(view === "home");
   preload(accountStatusUrl, { as: "fetch", crossOrigin: "anonymous" });
-  if (showsLearnerCounts) preload(communityStatsUrl, { as: "fetch", crossOrigin: "anonymous" });
-  if (questionBankRequired) preload(practiceBankUrl, { as: "fetch", crossOrigin: "anonymous" });
-  const [questionBank, setQuestionBank] = useState<PracticeQuestion[]>([]);
-  const questionBankRevisionRef = useRef("");
-  const [questionBankError, setQuestionBankError] = useState("");
+  const { questionBank, questionBankError } = usePracticeBank(questionBankRequired);
   const [exam, setExam] = useState<Exam>("CET-4");
   // An explicit guide choice during startup takes precedence over late account defaults.
   const pendingGuideExam = useRef<Exam | null>(null);
@@ -204,7 +183,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const [favoriteRecords, setFavoriteRecords] = useState<FavoriteRecord[]>([]);
   const [wrongQuestionItems, setWrongQuestionItems] = useState<WrongQuestionItem[]>([]);
   const [wrongWordItems, setWrongWordItems] = useState<WrongWordItem[]>([]);
-  const [collectionBook, setCollectionBook] = useState<"wrong" | "favorites">(view === "favorites" ? "favorites" : "wrong");
+  const collectionBook = view === "favorites" ? "favorites" : "wrong";
   const [collectionCategory, setCollectionCategory] = useState<"questions" | "words">("questions");
   const [reviewFilter, setReviewFilter] = useState<"due" | "all">("due");
   const [reviewNow, setReviewNow] = useState(() => Date.now());
@@ -242,9 +221,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const [wechatBindCode, setWechatBindCode] = useState("");
   const [wechatBindError, setWechatBindError] = useState("");
   const [wechatBindSubmitting, setWechatBindSubmitting] = useState(false);
-  const [learnerCounts, setLearnerCounts] = useState<{ activeLearners: number | null; registeredUsers: number | null; windowMinutes: number; stale?: boolean; measuredAt?: number }>({
-    activeLearners: null, registeredUsers: null, windowMinutes: ACTIVE_WINDOW_MINUTES,
-  });
   const [mobileLiteMode, setMobileLiteMode] = useState(false);
   const [notice, setNotice] = useState("");
   const [listeningPlaying, setListeningPlaying] = useState(false);
@@ -291,6 +267,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     document.title = productRoutes[next].title;
     navigationVersionRef.current += 1;
     wordFocusRequestRef.current?.abort();
+    if (next !== "practice") setTrialActive(false);
     setView(next);
     setRouteEntry((entry) => entry + 1);
     setSelected(null);
@@ -323,18 +300,19 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       if (!next) { window.location.reload(); return; }
       switchView(next, window.location.pathname + window.location.search, false);
     };
-    const prepareWallLink = (event: Event) => {
+    const prepareDestination = (event: Event) => {
       const link = (event.target as Element | null)?.closest?.('a[href="/message-wall"]');
       if (view !== "message-wall" && link) prepareWall();
+      if (view !== "learn" && (event.target as Element | null)?.closest?.('a[href="/learn"]')) void loadGuide().catch(() => {});
     };
     document.addEventListener("click", onClick);
-    document.addEventListener("pointerdown", prepareWallLink);
-    document.addEventListener("focusin", prepareWallLink);
+    document.addEventListener("pointerdown", prepareDestination);
+    document.addEventListener("focusin", prepareDestination);
     window.addEventListener("popstate", onPopState);
     return () => {
       document.removeEventListener("click", onClick);
-      document.removeEventListener("pointerdown", prepareWallLink);
-      document.removeEventListener("focusin", prepareWallLink);
+      document.removeEventListener("pointerdown", prepareDestination);
+      document.removeEventListener("focusin", prepareDestination);
       window.removeEventListener("popstate", onPopState);
     };
   }, [prepareWall, switchView, view]);
@@ -348,7 +326,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const answeredQuestionIdSet = useMemo(() => new Set(answeredQuestionIds), [answeredQuestionIds]);
   const activePracticeSetIndex = Math.min(practiceSetCursors[exam][practiceSection] ?? 0, Math.max(0, practiceSets.length - 1));
   const activePracticeSet = practiceSets[activePracticeSetIndex] ?? practiceSets[0];
-  const nextPracticeSetIndex = followingPracticeSetIndex(practiceSets, activePracticeSetIndex, answeredQuestionIdSet);
+  const nextPracticeSetIndex = useMemo(() => followingPracticeSetIndex(practiceSets, activePracticeSetIndex, answeredQuestionIdSet), [practiceSets, activePracticeSetIndex, answeredQuestionIdSet]);
   const nextPracticeSet = nextPracticeSetIndex >= 0 ? practiceSets[nextPracticeSetIndex] : null;
   const examQuestions = activePracticeSet?.questions ?? EMPTY_QUESTIONS;
   const question = examQuestions[questionIndex]
@@ -395,57 +373,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   }, []);
 
   useEffect(() => {
-    if (!questionBankRequired) return;
-    const controller = new AbortController();
-    let refreshing = false;
-    let retryTimer = 0;
-    let retryDelay = 1000;
-    async function refreshBank() {
-      if (document.visibilityState !== "visible" || refreshing) return;
-      window.clearTimeout(retryTimer);
-      refreshing = true;
-      const loadedRevision = questionBankRevisionRef.current;
-      try {
-        const endpoint = !loadedRevision ? practiceBankUrl
-          : process.env.NEXT_PUBLIC_PRACTICE_REVISION ? "/practice-data/revision.json" : "/api/practice/bank?revision=1";
-        let response = await fetch(endpoint, { cache: loadedRevision ? "no-store" : "default", signal: controller.signal });
-        // A tab still running a previous deploy may reference an asset no longer published.
-        if (!response.ok && !loadedRevision && endpoint !== "/api/practice/bank") {
-          response = await fetch("/api/practice/bank", { signal: controller.signal });
-        }
-        if (!response.ok) throw new Error();
-        const data = await response.json() as { revision: string; questions?: PracticeQuestion[] };
-        if (controller.signal.aborted) return;
-        if (!data.revision) throw new Error();
-        if (loadedRevision) {
-          const writtenDraft = document.querySelector<HTMLTextAreaElement>(".writing-answer textarea")?.value.trim();
-          if (loadedRevision !== data.revision && !writtenDraft) window.location.reload();
-        } else {
-          if (!Array.isArray(data.questions) || !data.questions.length) throw new Error();
-          questionBankRevisionRef.current = data.revision;
-          setQuestionBank(data.questions);
-          setQuestionBankError("");
-        }
-      } catch {
-        if (!controller.signal.aborted && !loadedRevision) {
-          setQuestionBankError("题库暂时没有加载完成，正在重试…");
-          retryTimer = window.setTimeout(refreshBank, retryDelay);
-          retryDelay = Math.min(10000, retryDelay * 2);
-        }
-      } finally { refreshing = false; }
-    }
-    void refreshBank();
-    const timer = window.setInterval(refreshBank, 30000);
-    document.addEventListener("visibilitychange", refreshBank);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-      window.clearTimeout(retryTimer);
-      document.removeEventListener("visibilitychange", refreshBank);
-    };
-  }, [questionBankRequired]);
-
-  useEffect(() => {
     let cancelled = false;
     fetch(accountStatusUrl)
       .then((response) => response.ok ? response.json<AuthPayload>() : null)
@@ -455,65 +382,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       .catch(() => undefined)
       .finally(() => { if (!cancelled) setAuthReady(true); });
     return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    if (!showsLearnerCounts) return;
-    const controller = new AbortController();
-    let pending = false;
-    async function refreshCounts() {
-      if (pending || document.visibilityState !== "visible") return;
-      pending = true;
-      try {
-        const response = await fetch(communityStatsUrl, { signal: controller.signal });
-        if (!response.ok) return;
-        const counts = await response.json<typeof learnerCounts>();
-        const { activeLearners, registeredUsers, windowMinutes } = counts;
-        if (!controller.signal.aborted
-          && ((typeof activeLearners === "number" && Number.isSafeInteger(activeLearners) && activeLearners >= 0)
-            || (activeLearners === null && counts.stale === true && Number.isSafeInteger(counts.measuredAt)))
-          && typeof registeredUsers === "number" && Number.isSafeInteger(registeredUsers) && registeredUsers >= 0
-          && Number.isSafeInteger(windowMinutes) && windowMinutes > 0) setLearnerCounts(counts);
-      } catch { /* Keep the last successful count during a network interruption. */ }
-      finally { pending = false; }
-    }
-    void refreshCounts();
-    const timer = window.setInterval(refreshCounts, 60_000);
-    document.addEventListener("visibilitychange", refreshCounts);
-    return () => {
-      window.clearInterval(timer);
-      controller.abort();
-      document.removeEventListener("visibilitychange", refreshCounts);
-    };
-  }, [showsLearnerCounts]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let postedAt = 0;
-    let pending = false;
-    let retry = 0;
-    async function heartbeat() {
-      if (document.visibilityState !== "visible" || pending || Date.now() - postedAt < 9 * 60_000) return;
-      window.clearTimeout(retry);
-      pending = true;
-      try {
-        const response = await fetch("/api/presence?heartbeat=1", { method: "POST", signal: controller.signal });
-        if (!response.ok) throw new Error();
-        postedAt = Date.now();
-      } catch {
-        if (!controller.signal.aborted) retry = window.setTimeout(heartbeat, 30000);
-      } finally { pending = false; }
-    }
-    const initial = window.setTimeout(heartbeat, 750);
-    const timer = window.setInterval(heartbeat, 10 * 60_000);
-    document.addEventListener("visibilitychange", heartbeat);
-    return () => {
-      controller.abort();
-      window.clearTimeout(initial);
-      window.clearTimeout(retry);
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", heartbeat);
-    };
   }, []);
 
   useEffect(() => {
@@ -535,8 +403,23 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     listeningAudioUrlsRef.current.clear();
   }, []);
 
+  // Pure view switches reuse the mounted study state. Another tab, a new
+  // account or a new Beijing day invalidates it before the next transition.
+  const restoredScope = useRef<string | null>(null);
+  useEffect(() => {
+    const invalidate = (event: StorageEvent) => {
+      if (!event.key || event.key.startsWith("cettong-study-v2:")) restoredScope.current = null;
+    };
+    window.addEventListener("storage", invalidate);
+    return () => window.removeEventListener("storage", invalidate);
+  }, []);
+
   useEffect(() => {
     if (!authReady || (questionBankRequired && !questionBank.length)) return;
+    const syncScope = `${storageScope}:${today}`;
+    const shouldSync = view !== "message-wall" && signedIn && (lastCloudSync.current?.scope !== syncScope || Date.now() - lastCloudSync.current.time >= 45000);
+    if (restoredScope.current === syncScope && !shouldSync && !syncPendingRef.current
+      && !questionBankRequired && view !== "vocabulary" && !new URLSearchParams(window.location.search).has("exam")) return;
     let cancelled = false;
     const mutationVersion = mutationVersionRef.current;
     const navigationVersion = navigationVersionRef.current;
@@ -547,8 +430,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       if (!response.ok) throw new Error("学习档案暂时未同步");
       return response;
     });
-    const syncScope = `${storageScope}:${today}`;
-    const shouldSync = view !== "message-wall" && signedIn && (lastCloudSync.current?.scope !== syncScope || Date.now() - lastCloudSync.current.time >= 45000);
     syncPendingRef.current = shouldSync;
     const canRestore = () => !cancelled && mutationVersionRef.current === mutationVersion;
     const entry = new URLSearchParams(window.location.search);
@@ -618,6 +499,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         });
     queueMicrotask(() => {
       if (cancelled) return;
+      restoredScope.current = syncScope;
       setCloudSyncing(shouldSync);
       setSelected(null); setWrittenAnswer(""); setRevealed(false); setRevealedWordId(null);
       wordFocusRequestRef.current?.abort(); setFocusedWord(null); setWordBrowseIndex(null); setWordFocusError(""); setWordFocusLoading(false);
@@ -629,7 +511,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       restoredCursors["CET-4"] = { ...restoredCursors["CET-4"], ...saved.practiceSetCursors?.["CET-4"] };
       restoredCursors["CET-6"] = { ...restoredCursors["CET-6"], ...saved.practiceSetCursors?.["CET-6"] };
       const restoredSets = getPracticeSets(restoredExam, restoredSection);
-      const restoredAnsweredIds = questionBank.length ? savedAnsweredIds.filter((id) => questionBank.some((item) => item.id === id)) : savedAnsweredIds;
+      const restoredAnsweredIds = questionBank.length ? savedAnsweredIds.filter((id) => questionById(id) !== undefined) : savedAnsweredIds;
       const restoredAnsweredSet = new Set(restoredAnsweredIds);
       const hasSavedCursor = typeof saved.practiceSetCursors?.[restoredExam]?.[restoredSection] === "number";
       const cursorSetQuestions = hasSavedCursor ? restoredSets[restoredCursors[restoredExam][restoredSection] ?? 0]?.questions ?? [] : [];
@@ -751,16 +633,17 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     if (!hydrated || syncPendingRef.current) return;
     const savedComplete = trialActive ? examQuestions.length > 0 && examQuestions.every((item) => answeredQuestionIdSet.has(item.id)) : sectionComplete;
     localStorage.setItem(studyStorageKey(storageScope, `daily-${today}`), JSON.stringify({ exam, practiceSection, practiceSetCursors, questionIndex, sectionComplete: savedComplete, questionDone, answeredQuestionIds, questionSessionFinished, wordDone, wordStats, wordSessionFinished, wrongCount, sectionDone, targets }));
-    localStorage.setItem(studyStorageKey(storageScope, "practice-set-cursors"), JSON.stringify(practiceSetCursors));
-    localStorage.setItem(studyStorageKey(storageScope, "answered-question-ids"), JSON.stringify(answeredQuestionIds));
-    localStorage.setItem(studyStorageKey(storageScope, "favorites"), JSON.stringify(favorites));
-    localStorage.setItem(studyStorageKey(storageScope, "favorite-records"), JSON.stringify(favoriteRecords));
-    localStorage.setItem(studyStorageKey(storageScope, "wrong-questions"), JSON.stringify(wrongQuestionItems));
-    localStorage.setItem(studyStorageKey(storageScope, "wrong-words"), JSON.stringify(wrongWordItems));
-    localStorage.setItem(studyStorageKey(storageScope, "activity"), JSON.stringify(activity));
-    localStorage.setItem(studyStorageKey(storageScope, "activity-details"), JSON.stringify(activityDetails));
-    localStorage.setItem(studyStorageKey(storageScope, "word-mode"), wordMode);
-  }, [today, exam, practiceSection, practiceSetCursors, questionIndex, sectionComplete, questionDone, answeredQuestionIds, questionSessionFinished, wordDone, wordStats, wordSessionFinished, wordMode, wrongCount, favorites, favoriteRecords, wrongQuestionItems, wrongWordItems, sectionDone, targets, activity, activityDetails, hydrated, storageScope, trialActive, examQuestions, answeredQuestionIdSet, cloudSyncing]);
+  }, [today, exam, practiceSection, practiceSetCursors, questionIndex, sectionComplete, questionDone, answeredQuestionIds, questionSessionFinished, wordDone, wordStats, wordSessionFinished, wrongCount, sectionDone, targets, hydrated, storageScope, trialActive, examQuestions, answeredQuestionIdSet, cloudSyncing]);
+  const canPersist = hydrated && !cloudSyncing;
+  useStudyValue(studyStorageKey(storageScope, "practice-set-cursors"), practiceSetCursors, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "answered-question-ids"), answeredQuestionIds, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "favorites"), favorites, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "favorite-records"), favoriteRecords, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "wrong-questions"), wrongQuestionItems, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "wrong-words"), wrongWordItems, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "activity"), activity, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "activity-details"), activityDetails, canPersist, syncPendingRef);
+  useStudyValue(studyStorageKey(storageScope, "word-mode"), wordMode, canPersist, syncPendingRef);
 
   useEffect(() => {
     questionStartedAt.current = Date.now();
@@ -1384,7 +1267,6 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       router.push(`/${targetView}?category=${category}`);
       return;
     }
-    setCollectionBook(book);
     setCollectionCategory(category);
     window.setTimeout(() => document.querySelector("#review")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }
@@ -1448,7 +1330,8 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         const previous = data.words.filter((item) => !ids.has(item.id));
         setWordStartCursor(cursor);
         if (previous.length) {
-          setWords((current) => [...previous, ...current.filter((item) => !previous.some((prior) => prior.id === item.id))]);
+          const previousIds = new Set(previous.map((item) => item.id));
+          setWords((current) => [...previous, ...current.filter((item) => !previousIds.has(item.id))]);
           setWordIndex((current) => current + previous.length);
           setWordBrowseIndex(previous.length - 1);
           setRevealedWordId(null);
@@ -1680,8 +1563,8 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     window.setTimeout(() => document.querySelector(".question-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }
 
+  const weakest = practiceSections.reduce((current, item) => sectionDone[item.key] < sectionDone[current.key] ? item : current, practiceSections[0]);
   function practiceWeakestSection() {
-    const weakest = practiceSections.reduce((current, item) => sectionDone[item.key] < sectionDone[current.key] ? item : current, practiceSections[0]);
     if (view !== "practice") {
       router.push(`/practice?section=${weakest.key}`);
       return;
@@ -1691,42 +1574,14 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     window.setTimeout(() => document.querySelector(".question-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
   }
 
-  const summaryData = useMemo(() => {
-    const keys = Array.from({ length: summaryRange }, (_, index) => previousDateKey(today, summaryRange - 1 - index));
-    const total = emptyDailyActivity();
-    let activeDays = 0;
-    for (const key of keys) {
-      const detail = activityDetails[key];
-      if (!detail) continue;
-      if (detail.questions + detail.words + detail.materials > 0) activeDays += 1;
-      total.questions += detail.questions;
-      total.correct += detail.correct;
-      total.wrong += detail.wrong;
-      total.words += detail.words;
-      total.known += detail.known;
-      total.again += detail.again;
-      total.materials += detail.materials;
-      total.durationSeconds += detail.durationSeconds;
-      for (const section of practiceSections) total.sections[section.key] = (total.sections[section.key] ?? 0) + (detail.sections[section.key] ?? 0);
-    }
-    const judged = total.correct + total.wrong;
-    const accuracy = judged ? Math.round(total.correct / judged * 100) : 0;
-    const sectionValues = practiceSections.map((section) => ({ ...section, value: total.sections[section.key] ?? 0 }));
-    const maxSection = Math.max(1, ...sectionValues.map((section) => section.value));
-    const weakest = [...sectionValues].sort((left, right) => left.value - right.value)[0];
-    const strongest = [...sectionValues].sort((left, right) => right.value - left.value)[0];
-    const trend = keys.map((key) => ({ key, value: (activityDetails[key]?.questions ?? 0) + (activityDetails[key]?.words ?? 0) }));
-    const maxTrend = Math.max(1, ...trend.map((item) => item.value));
-    return { keys, total, activeDays, accuracy, judged, sectionValues, maxSection, weakest, strongest, trend, maxTrend };
-  }, [activityDetails, summaryRange, today]);
-
+  const summaryData = useMemo(() => view === "summary" ? studySummary(activityDetails, summaryRange, today) : null, [view, activityDetails, summaryRange, today]);
   const heatmapWeeks = useMemo(() => {
     if (view !== "heatmap") return [];
     const heatmap = Array.from({ length: 365 }, (_, index) => {
       const key = previousDateKey(today, 364 - index);
       const amount = activity[key] ?? 0;
       const level = amount >= 40 ? 4 : amount >= 20 ? 3 : amount >= 8 ? 2 : amount > 0 ? 1 : 0;
-      return { key, level, amount };
+      return { key, level, amount, label: chineseDate(key) };
     });
     const firstDate = new Date(`${heatmap[0].key}T00:00:00Z`);
     const mondayOffset = (firstDate.getUTCDay() + 6) % 7;
@@ -1746,15 +1601,16 @@ export default function Home({ view: initialView = "home", initialWall }: { view
     return () => window.cancelAnimationFrame(frame);
   }, [mobileLiteMode, heatmapWeeks.length]);
   const streakDays = useMemo(() => {
+    if (view !== "summary" && view !== "heatmap") return 0;
     let streak = 0;
     while (streak < 365 && activity[previousDateKey(today, streak)] > 0) streak += 1;
     return streak;
-  }, [today, activity]);
-  const totalActivity = Object.values(activity).reduce((sum, amount) => sum + amount, 0);
+  }, [view, today, activity]);
+  const totalActivity = useMemo(() => view === "heatmap" ? Object.values(activity).reduce((sum, amount) => sum + amount, 0) : 0, [view, activity]);
   const selectedActivity = activityDetails[selectedActivityDate] ?? emptyDailyActivity();
   const selectedJudged = selectedActivity.correct + selectedActivity.wrong;
-  const selectedTopSection = [...practiceSections]
-    .sort((left, right) => (selectedActivity.sections[right.key] ?? 0) - (selectedActivity.sections[left.key] ?? 0))[0];
+  const selectedTopSection = practiceSections.reduce((best, item) =>
+    (selectedActivity.sections[item.key] ?? 0) > (selectedActivity.sections[best.key] ?? 0) ? item : best);
   const questionPercent = trialActive ? Math.min(100, Math.round(trialDone / 3 * 100)) : Math.min(100, Math.round(questionDone / targets.questions * 100));
   const questionGoalReached = questionDone >= targets.questions;
   const currentSectionMeta = practiceSections.find((item) => item.key === practiceSection) ?? practiceSections[0];
@@ -1762,12 +1618,13 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const dueQuestionItems = useMemo(() => dueReviews(wrongQuestionItems, reviewNow), [wrongQuestionItems, reviewNow]);
   const dueWordItems = useMemo(() => dueReviews(wrongWordItems, reviewNow), [wrongWordItems, reviewNow]);
   const reviewTotal = dueQuestionItems.length + dueWordItems.length;
-  const visibleReviewQuestions = reviewFilter === "due" ? dueQuestionItems : wrongQuestionItems.slice().sort((a, b) => reviewTime(a.nextReviewAt) - reviewTime(b.nextReviewAt));
-  const visibleReviewWords = reviewFilter === "due" ? dueWordItems : wrongWordItems.slice().sort((a, b) => reviewTime(a.nextReviewAt) - reviewTime(b.nextReviewAt));
-  const favoriteQuestionRecords = favoriteRecords.filter((item) => item.targetType === "question");
-  const favoriteWordRecords = favoriteRecords.filter((item) => item.targetType === "word");
+  const showAllReviews = view === "review" && reviewFilter === "all";
+  const visibleReviewQuestions = useMemo(() => showAllReviews ? dueReviews(wrongQuestionItems, Infinity) : dueQuestionItems, [wrongQuestionItems, showAllReviews, dueQuestionItems]);
+  const visibleReviewWords = useMemo(() => showAllReviews ? dueReviews(wrongWordItems, Infinity) : dueWordItems, [wrongWordItems, showAllReviews, dueWordItems]);
+  const favoriteQuestionRecords = useMemo(() => favoriteRecords.filter((item) => item.targetType === "question"), [favoriteRecords]);
+  const favoriteWordRecords = useMemo(() => favoriteRecords.filter((item) => item.targetType === "word"), [favoriteRecords]);
 
-  const passageParagraphs = question.context?.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean) ?? [];
+  const passageParagraphs = useMemo(() => question.context?.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean) ?? [], [question.context]);
 
 
   return (
@@ -1815,7 +1672,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         {view === "me" ? <MyLearning onCopyGroup={copyQQGroup} ready={authReady} name={auth.current?.user.displayName} onAccount={openAccount} /> : null}
         {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
         {view === "message-wall" ? <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} initialRead={wallRead} onRegister={openRegistrationAuth} /> : null}
-        {view === "learn" ? <ExamGuide onQuizAnswer={() => { if (!hydrated) pendingGuideExam.current = exam; }} storageKey={studyStorageKey(storageScope, "guide-" + exam)} day={today} exam={exam} onExamChange={changeExam} /> : null}
+        {view === "learn" ? <Suspense fallback={<p role="status">正在打开备考指南…</p>}><ExamGuide onQuizAnswer={() => { if (!hydrated) pendingGuideExam.current = exam; }} storageKey={studyStorageKey(storageScope, "guide-" + exam)} day={today} exam={exam} onExamChange={changeExam} /></Suspense> : null}
         {view === "practice" ? <>
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}
         {entryError ? <section className="entry-error" role="alert"><p>{entryError}</p><a href="/review">返回错题本</a><a href="/practice">继续日常练习</a></section> : null}
@@ -1887,7 +1744,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         {view === "vocabulary" ?
         <section className="vocabulary-section" id="vocabulary">
           <div className="section-head vocabulary-head"><div><span>DAILY VOCABULARY · 今日背词</span><h2>今日背词计划</h2><p>选择顺序背或随机背；背过的词随时回看，不怕学完就忘。</p></div><div className="vocabulary-head-stats"><span><b>{wordBankTotal ? wordBankTotal.toLocaleString() : "—"}</b><small>词库总量</small></span><span><b>{lifetimeWordTotal.toLocaleString()}</b><small>累计学习次数</small></span><span><b>{wordDone}</b><small>今日学习次数</small></span><span><b>{wordMastery}%</b><small>今日自评熟悉率</small></span></div></div>
-          <WordHistory key={storageScope} signedIn={signedIn} storageKey={studyStorageKey(storageScope, "word-history")} legacyKey={studyStorageKey(storageScope, "wrong-words")} disabled={!authReady || !hydrated || cloudSyncing || wordSubmitting} />
+          <Suspense fallback={<p role="status">正在读取背词记录…</p>}><WordHistory key={storageScope} signedIn={signedIn} storageKey={studyStorageKey(storageScope, "word-history")} legacyKey={studyStorageKey(storageScope, "wrong-words")} disabled={!authReady || !hydrated || cloudSyncing || wordSubmitting} /></Suspense>
           <div className="vocabulary-layout">
             <article className={`word-card word-card-featured${wordBrowseIndex !== null ? " word-card-browsing" : ""}`} data-learning-mode={wordBrowseIndex !== null ? "browse" : "study"}>
               <div className="card-title"><div><span>{wordBrowseIndex !== null ? "BROWSE ONLY · 仅浏览" : focusedWord ? "FOCUSED REVIEW" : wordSessionFinished ? "DAILY FINISH" : `${exam} · COMPLETE WORD BANK`}</span><h3>{wordBrowseIndex !== null ? "浏览单词 · 不计进度" : focusedWord ? "复习这个词" : wordSessionFinished ? "今日背词已完成" : "当前单词"}</h3></div><div className="word-card-actions">{word ? <button className={favorites.includes(word.id) ? "active" : ""} onClick={() => toggleFavorite(word.id, "word")}>{favorites.includes(word.id) ? "♥ 已收藏" : "♡ 收藏单词"}</button> : null}<b>{Math.min(wordDone, targets.words)}/{targets.words}</b></div></div>
@@ -1920,7 +1777,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         <section className="insights">
           <article><span className="insight-index">01</span><div><small>SMART REVIEW</small><h3>待复习错题</h3><p>{reviewTotal ? `当前有 ${reviewTotal} 项题目或词汇待复习，已经按类型整理。` : "暂时没有错题，可以继续完成一组新题。"}</p><button onClick={() => reviewTotal ? openCollection("wrong", wrongQuestionItems.length ? "questions" : "words") : startMixedPractice()}>{reviewTotal ? "打开错题本" : "开始一组新题"} <span>→</span></button></div></article>
           <article><span className="insight-index">02</span><div><small>MIXED PRACTICE</small><h3>混合题型训练</h3><p>随机练习六大题型，检查每种题型的掌握情况。</p><button onClick={startMixedPractice}>开始混合训练 <span>→</span></button></div></article>
-          <article><span className="insight-index">03</span><div><small>WEAKNESS MAP</small><h3>薄弱题型练习</h3><p>建议优先练习「{summaryData.weakest.label}」，让各题型的练习量更均衡。</p><button onClick={practiceWeakestSection}>练习薄弱题型 <span>→</span></button></div></article>
+          <article><span className="insight-index">03</span><div><small>WEAKNESS MAP</small><h3>薄弱题型练习</h3><p>建议优先练习「{weakest.label}」，让各题型的练习量更均衡。</p><button onClick={practiceWeakestSection}>练习薄弱题型 <span>→</span></button></div></article>
         </section>
         : null}
 
@@ -1932,13 +1789,13 @@ export default function Home({ view: initialView = "home", initialWall }: { view
             {collectionBook === "wrong" ? <div className="review-filter" aria-label="复习安排"><button aria-pressed={reviewFilter === "due"} onClick={() => setReviewFilter("due")}>到期复习 <b>{reviewTotal}</b></button><button aria-pressed={reviewFilter === "all"} onClick={() => setReviewFilter("all")}>全部记录 <b>{wrongQuestionItems.length + wrongWordItems.length}</b></button><span>先回忆，再展开答案。</span></div> : null}
             {collectionBook === "wrong" && collectionCategory === "questions" ? visibleReviewQuestions.length ? <div className="collection-card-grid">{visibleReviewQuestions.map((item) => <article className="saved-question-card" key={item.questionId}>
               <header><span>{item.exam} · {displayPracticeText(item.setTitle)}</span><b>错 {item.wrongCount} 次</b></header><h3>{item.stem}</h3>
-              <small className="review-schedule">{reviewTime(item.nextReviewAt) <= reviewNow ? "已到复习时间" : `下次复习：${new Date(reviewTime(item.nextReviewAt)).toLocaleDateString("zh-CN", {timeZone:"Asia/Shanghai", month:"long", day:"numeric"})}`}</small>
+              <small className="review-schedule">{reviewLabel(item.nextReviewAt, reviewNow)}</small>
               <details className="review-answer"><summary>查看原答案与解析</summary><b>答案：{item.answer}</b><p>{item.explanation}</p></details>
               <footer><button onClick={() => toggleFavorite(item.questionId, "question", { targetId:item.questionId, targetType:"question", title:item.stem, subtitle:item.setTitle, detail:item.explanation })}>{favorites.includes(item.questionId) ? "♥ 已收藏" : "♡ 加入收藏"}</button><button onClick={() => openSavedQuestion(item.questionId)}>重新做这题 →</button></footer>
             </article>)}</div> : <div className="collection-empty"><span>✓</span><h3>{wrongQuestionItems.length ? "今天到期的错题已复习完" : "暂无错题"}</h3><p>{wrongQuestionItems.length ? "未来安排仍保留在全部记录里，到时间再来巩固。" : "选择题答错后会自动加入错题本。先练习，再回顾。"}</p>{wrongQuestionItems.length ? <button onClick={() => setReviewFilter("all")}>查看全部记录</button> : <button onClick={startMixedPractice}>开始刷题</button>}</div> : null}
             {collectionBook === "wrong" && collectionCategory === "words" ? visibleReviewWords.length ? <div className="collection-card-grid word-collection-grid">{visibleReviewWords.map((item) => <article className="saved-word-card" key={item.wordId}>
               <header><span>{item.exam}</span><b>不熟 {item.wrongCount} 次</b></header><h3>{item.word}</h3><em>{item.phonetic}</em>
-              <small className="review-schedule">{reviewTime(item.nextReviewAt) <= reviewNow ? "已到复习时间" : `下次复习：${new Date(reviewTime(item.nextReviewAt)).toLocaleDateString("zh-CN", {timeZone:"Asia/Shanghai", month:"long", day:"numeric"})}`}</small>
+              <small className="review-schedule">{reviewLabel(item.nextReviewAt, reviewNow)}</small>
               <details className="review-answer"><summary>查看释义</summary><p>{item.meaning}</p></details><div className="word-mastery"><i><b style={{ width: `${item.mastery}%` }} /></i><span>复习进度 {item.mastery}%</span></div>
               <footer><button onClick={() => toggleFavorite(item.wordId, "word", { targetId:item.wordId, targetType:"word", title:item.word, subtitle:item.phonetic, detail:item.meaning })}>{favorites.includes(item.wordId) ? "♥ 已收藏" : "♡ 收藏单词"}</button><button onClick={() => reviewSavedWord(item)}>现在复习 →</button></footer>
             </article>)}</div> : <div className="collection-empty"><span>✓</span><h3>{wrongWordItems.length ? "今天到期的单词已复习完" : "暂无错词"}</h3><p>{wrongWordItems.length ? "你的错词仍保存在全部记录里，下一次再巩固。" : "背词时选择“还不熟”，这里会为你安排复习。"}</p>{wrongWordItems.length ? <button onClick={() => setReviewFilter("all")}>查看全部记录</button> : <a href="/vocabulary">开始背词 →</a>}</div> : null}
@@ -1947,7 +1804,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         </section>
         : null}
 
-        {view === "summary" ? <>
+        {view === "summary" && summaryData ? <>
         <a className="my-learning-back" href="/me">← 返回我的</a>
         <nav className="data-page-switch" aria-label="学习数据页面"><a className="active" href="/summary">刷题总结</a><a href="/heatmap">学习记录</a></nav>
         <section className="summary-section" id="summary">
@@ -1970,7 +1827,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         <nav className="data-page-switch" aria-label="学习数据页面"><a href="/summary">刷题总结</a><a className="active" href="/heatmap">学习记录</a></nav>
         <section className="heat-section" id="heatmap">
           <div className="section-head"><div><span>365-DAY STUDY RECORD · 学习日历</span><h2>全年学习记录</h2><p>点击任意日期，查看当天的刷题数、正确率、背词数和学习时长。</p></div><div className="heat-stats"><p><b>{streakDays}</b><small>连续天数</small></p><p><b>{totalActivity}</b><small>累计学习动作</small></p><p><b>{formatStudyDuration(activityDetails[today]?.durationSeconds ?? 0)}</b><small>今日专注</small></p></div></div>
-          <div className="heat-layout"><div className="heat-card"><div className="weekday" aria-hidden="true"><span>一</span><span>三</span><span>五</span><span>日</span></div><div ref={heatmapScrollRef} className="heatmap-scroll" role="region" aria-label="全年学习热力图，可横向滚动"><div className="heatmap">{heatmapWeeks.map((week, weekIndex) => <div className="heat-week" key={`week-${weekIndex}`}>{week.map((day, dayIndex) => day ? <button key={day.key} className={`level-${day.level} ${selectedActivityDate === day.key ? "selected" : ""}`} title={`${chineseDate(day.key)} · ${day.amount} 个学习动作`} aria-label={`${chineseDate(day.key)}，${day.amount} 个学习动作`} aria-pressed={selectedActivityDate === day.key} onClick={() => setSelectedActivityDate(day.key)} /> : <i className="heat-spacer" key={`spacer-${dayIndex}`} aria-hidden="true" />)}</div>)}</div></div><div className="legend">少 <i /><i className="level-1" /><i className="level-2" /><i className="level-3" /><i className="level-4" /> 多</div><div className="horizontal-scroll-controls heat-scroll-controls"><button type="button" aria-label="查看更早日期" onClick={() => nudgeHorizontal(heatmapScrollRef.current, -1)}>←</button><small>左右滑动查看全年 365 天</small><button type="button" aria-label="查看最近日期" onClick={() => nudgeHorizontal(heatmapScrollRef.current, 1)}>→</button></div>{totalActivity === 0 ? <p className="heat-empty-note">完成第一道题或第一个单词后，今天的方块就会亮起来。</p> : null}</div>
+          <div className="heat-layout"><div className="heat-card"><div className="weekday" aria-hidden="true"><span>一</span><span>三</span><span>五</span><span>日</span></div><div ref={heatmapScrollRef} className="heatmap-scroll" role="region" aria-label="全年学习热力图，可横向滚动"><div className="heatmap">{heatmapWeeks.map((week, weekIndex) => <div className="heat-week" key={`week-${weekIndex}`}>{week.map((day, dayIndex) => day ? <button key={day.key} className={`level-${day.level} ${selectedActivityDate === day.key ? "selected" : ""}`} title={`${day.label} · ${day.amount} 个学习动作`} aria-label={`${day.label}，${day.amount} 个学习动作`} aria-pressed={selectedActivityDate === day.key} onClick={() => setSelectedActivityDate(day.key)} /> : <i className="heat-spacer" key={`spacer-${dayIndex}`} aria-hidden="true" />)}</div>)}</div></div><div className="legend">少 <i /><i className="level-1" /><i className="level-2" /><i className="level-3" /><i className="level-4" /> 多</div><div className="horizontal-scroll-controls heat-scroll-controls"><button type="button" aria-label="查看更早日期" onClick={() => nudgeHorizontal(heatmapScrollRef.current, -1)}>←</button><small>左右滑动查看全年 365 天</small><button type="button" aria-label="查看最近日期" onClick={() => nudgeHorizontal(heatmapScrollRef.current, 1)}>→</button></div>{totalActivity === 0 ? <p className="heat-empty-note">完成第一道题或第一个单词后，今天的方块就会亮起来。</p> : null}</div>
             <aside className="day-detail"><header><div><span>{selectedActivityDate === today ? "今天" : "学习记录"}</span><h3>{chineseDate(selectedActivityDate)}</h3></div><b>{formatStudyDuration(selectedActivity.durationSeconds)}</b></header><div className="day-detail-metrics"><span><b>{selectedActivity.questions}</b><small>刷题</small></span><span><b>{selectedActivity.words}</b><small>背词</small></span><span><b>{selectedJudged ? `${Math.round(selectedActivity.correct / selectedJudged * 100)}%` : "—"}</b><small>正确率</small></span></div><div className="day-detail-list"><p><span>题型重点</span><b>{(selectedActivity.sections[selectedTopSection.key] ?? 0) ? `${selectedTopSection.label} · ${selectedActivity.sections[selectedTopSection.key]} 题` : "暂无专项记录"}</b></p><p><span>单词状态</span><b>{selectedActivity.words ? `记住 ${selectedActivity.known} · 不熟 ${selectedActivity.again}` : "当天没有背词"}</b></p><p><span>学习内容</span><b>{(activity[selectedActivityDate] ?? 0) ? `${activity[selectedActivityDate]} 个学习动作` : "当天还没有打卡"}</b></p></div><small>{selectedActivity.durationSeconds ? "时长按每道题和每个单词的实际停留时间累计" : "旧记录没有用时字段；从本次升级后开始精确统计"}</small></aside>
           </div>
         </section>

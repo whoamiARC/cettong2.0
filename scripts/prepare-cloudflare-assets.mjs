@@ -1,3 +1,4 @@
+import { packPracticeBank } from "../lib/practice-snapshot.ts";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,8 +15,10 @@ const questions = JSON.stringify(approvedAiQuestions);
 const revision = createHash("sha256").update(questions).digest("hex");
 const bank = `{"revision":"${revision}","questions":${questions}}`;
 const snapshots = path.join(practiceDirectory, "snapshots");
-await mkdir(snapshots, { recursive: true });
+const compact = packPracticeBank(approvedAiQuestions, revision);
+await mkdir(path.join(snapshots, compact.encoding), { recursive: true });
 await Promise.all([
+  writeFile(path.join(snapshots, compact.encoding, revision + ".json"), JSON.stringify(compact), "utf8"),
   writeFile(path.join(practiceDirectory, "bank.json"), bank, "utf8"),
   writeFile(path.join(snapshots, `${revision}.json`), bank, "utf8"),
   writeFile(path.join(practiceDirectory, "revision.json"), JSON.stringify({ revision }), "utf8"),

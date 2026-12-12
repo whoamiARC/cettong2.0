@@ -12,7 +12,7 @@ export const studyStorage = {
   setItem(key: string, value: string) {
     if (!readBlocked) {
       try {
-        window.localStorage.setItem(key, value);
+        if (window.localStorage.getItem(key) !== value) window.localStorage.setItem(key, value);
         temporary.delete(key);
         return;
       } catch { /* Keep the new value available in this tab. */ }

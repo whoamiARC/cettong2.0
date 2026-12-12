@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { studyStorage as localStorage } from "@/lib/study-storage";
-import { historyOptions, localHistoryPage, readLocalWordHistory, type StudiedWord } from "@/lib/word-history";
+import { filterHistory, historyOptions, historySlice, readLocalWordHistory, type StudiedWord } from "@/lib/word-history";
 
 type HistoryPage = { words: StudiedWord[]; total: number; page: number; pageSize: number };
 
@@ -15,6 +15,7 @@ function HistoryResults({ source, storageKey, legacyKey, exam, query }: { source
   const [selected, setSelected] = useState<number | null>(null);
   const [showMeaning, setShowMeaning] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const localResult = useRef<{ key: string; rows: StudiedWord[] } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -24,8 +25,13 @@ function HistoryResults({ source, storageKey, legacyKey, exam, query }: { source
         const params = new URLSearchParams({ page: String(page), exam, q: query });
         let data: HistoryPage;
         if (source === "local") {
-          const words = readLocalWordHistory(localStorage.getItem(storageKey), localStorage.getItem(legacyKey));
-          data = localHistoryPage(words, historyOptions(params));
+          // Reuse the filtered, sorted list while paging through the same dialog.
+          const key = JSON.stringify([storageKey, legacyKey, exam, query, retry]);
+          if (localResult.current?.key !== key) {
+            const words = readLocalWordHistory(localStorage.getItem(storageKey), localStorage.getItem(legacyKey));
+            localResult.current = { key, rows: filterHistory(words, historyOptions(params)) };
+          }
+          data = historySlice(localResult.current.rows, page);
         } else {
           const response = await fetch(`/api/vocabulary/history?${params}`, { signal: controller.signal, cache: "no-store" });
           if (!response.ok) throw new Error(response.status === 401 ? "登录已失效，请关闭窗口后重新登录。" : "已背单词暂时加载失败，请重试。也可以切换到本机记录。");

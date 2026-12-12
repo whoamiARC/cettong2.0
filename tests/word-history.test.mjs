@@ -318,3 +318,69 @@ test("browse notices are conditional, resume controls appear above and below, an
   assert.match(css, /\.premium-shell \.word-card-featured \.word-resume-button\{[^}]*min-height:56px[^}]*background:#dfff62[^}]*font-size:1rem/);
   assert.match(css, /@media\(max-width:900px\)\{[^}]*flex-direction:column/);
 });
+
+test("a full favorites list uses one query and review batches both kinds without mixing accounts", async (t) => {
+  const sqlite = new DatabaseSync(":memory:");
+  t.after(() => sqlite.close());
+  sqlite.exec(`
+    CREATE TABLE favorites(id INTEGER PRIMARY KEY, user_id TEXT, target_type TEXT, target_id TEXT,
+      title TEXT, subtitle TEXT, detail TEXT, created_at INTEGER);
+    CREATE TABLE questions(id TEXT PRIMARY KEY, set_id TEXT, stem TEXT, explanation TEXT);
+    CREATE TABLE question_sets(id TEXT PRIMARY KEY, title TEXT, exam TEXT);
+    CREATE TABLE vocabulary(id TEXT PRIMARY KEY, exam TEXT, word TEXT, phonetic TEXT, meaning TEXT);
+    CREATE TABLE wrongbook(user_id TEXT, question_id TEXT, wrong_count INTEGER, correct_streak INTEGER,
+      next_review_at INTEGER, updated_at INTEGER);
+    CREATE TABLE word_progress(user_id TEXT, word_id TEXT, wrong_count INTEGER, mastery INTEGER, next_review_at INTEGER);
+    INSERT INTO question_sets VALUES ('set', 'Reading', 'CET-4');
+    INSERT INTO questions VALUES ('q', 'set', 'Question', 'Explanation');
+    INSERT INTO favorites VALUES (1, 'a', 'question', 'q', 'Note', '', '', 900);
+    INSERT INTO favorites VALUES (2, 'b', 'question', 'q', 'Private', '', '', 901);
+    INSERT INTO wrongbook VALUES ('a', 'q', 3, 0, 500, 400), ('b', 'q', 9, 0, 200, 100);
+    INSERT INTO word_progress VALUES ('a', '1', 2, 25, 300), ('b', '2', 1, 10, 400);
+  `);
+  for (let i = 1; i <= 205; i++) {
+    sqlite.prepare("INSERT INTO vocabulary VALUES (?, 'CET-6', ?, '/w/', 'meaning')").run(String(i), "word" + i);
+    sqlite.prepare("INSERT INTO favorites VALUES (NULL, 'a', 'word', ?, '', '', '', ?)").run(String(i), i);
+  }
+  let reads = 0;
+  let batches = 0;
+  const db = drizzle({
+    prepare(sql) {
+      const stmt = sqlite.prepare(sql);
+      return { bind(...args) {
+        assert.ok(args.length <= 100);
+        return {
+          raw() { reads++; stmt.setReturnArrays(true); return stmt.all(...args); },
+          all() { return { results: stmt.all(...args) }; },
+        };
+      } };
+    },
+    async batch(queries) {
+      batches++;
+      assert.equal(queries.length, 2);
+      return queries.map(query => query.all());
+    },
+  });
+  async function get(name) {
+    const { module } = load(await read(`app/api/${name}/route.ts`), {
+      "@/db": { getDb: () => db }, "@/db/schema": schema, "@/lib/request-security": {},
+      "@/lib/auth": { requireSession: () => ({ user: { id: "a" } }), jsonError(error) { throw error; } },
+      "@/lib/approved-ai-practice": {
+        findApprovedAiQuestion: id => id === "q" && { stem: "Current", answer: "B", explanation: "Why", setTitle: "Reading" },
+      },
+    });
+    return (await module.GET(new Request("https://example.org/"))).json();
+  }
+  const { favorites } = await get("favorites");
+  assert.equal(reads, 1);
+  assert.equal(favorites.length, 200);
+  assert.ok(favorites.every(item => item.userId === "a"));
+  assert.equal(favorites[0].title, "Note");
+  assert.equal(favorites[0].detail, "Explanation");
+  assert.equal(favorites[1].title, "word205");
+  assert.equal(favorites[1].detail, "meaning");
+  const { items, words } = await get("wrongbook");
+  assert.equal(batches, 1);
+  assert.deepEqual(items.map(item => [item.answer, item.wrongCount]), [["B", 3]]);
+  assert.deepEqual(words.map(item => [item.word, item.wrongCount]), [["word1", 2]]);
+});
