@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://www.cettong.com/"><img src="./docs/cettong-blue-hour.png" width="100%" alt="CET通 2.0 · 开源四六级备考平台。暮色中，学生站在栈桥上，望向湖面上展开的发光书页。"></a>
+  <a href="https://www.cettong.com/"><img src="./docs/cettong-koi-night.png" width="100%" alt="CET通 2.0 · 开源四六级备考平台。黑底白字，像素锦鲤在月下跃出水面。"></a>
 </p>
 
 <div align="center">
