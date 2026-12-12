@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://www.cettong.com/"><img src="./docs/cettong-learning.png" width="100%" alt="CET通 2.0 · 开源四六级备考平台，墨绿色纸页形成上升的阶梯"></a>
+  <a href="https://www.cettong.com/"><img src="./docs/cettong-blue-hour.png" width="100%" alt="CET通 2.0 · 开源四六级备考平台。暮色中，学生站在栈桥上，望向湖面上展开的发光书页。"></a>
 </p>
 
 <div align="center">
