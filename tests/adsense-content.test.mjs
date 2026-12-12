@@ -18,7 +18,7 @@ async function render(path) {
 
 test("public learning guides return substantive examples in the initial HTML", async () => {
   const checks = [
-    ["/learn", ["先理解方法，再开始练习", "先做判断", "/learn/reading"]],
+    ["/learn", ["四六级备考指南", "试卷与分值", "报道总分 710", "考试规则", "先做判断", "还有 4 周", "reusable umbrellas"]],
     ["/learn/reading", ["reusable umbrellas", "参考答案：B", "进入原创阅读练习"]],
     ["/learn/listening", ["college library opened", "reservations moved to website", "进入原创听力练习"]],
     ["/learn/vocabulary", ["maintains a record", "retain more information", "sustain attention"]],

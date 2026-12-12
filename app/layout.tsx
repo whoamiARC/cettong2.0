@@ -5,6 +5,7 @@ import "./globals.css";
 import "./premium.css";
 import "./word-history.css";
 import "./learn/learn.css";
+import "./learn/exam-guide.css";
 import "./mobile-practice.css";
 
 export const viewport: Viewport = {

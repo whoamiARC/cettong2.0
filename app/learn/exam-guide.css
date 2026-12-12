@@ -1,0 +1,57 @@
+.exam-guide { display: grid; gap: 18px; width: min(100%, 1060px); margin-inline: auto; color: var(--ink); }
+.exam-guide-hero { padding: clamp(22px, 5vw, 48px); color: #f5f8ed; background: radial-gradient(ellipse at 96% 18%, #416346, transparent 61%), #173730; border-radius: 20px; }
+.exam-guide-hero h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3.35rem); line-height: 1.15; letter-spacing: -.04em; }
+.exam-guide-hero p { margin: 13px 0 0; color: #ddede2; line-height: 1.7; }
+.exam-guide-hero nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 25px; }
+.exam-guide-hero nav a { padding: 9px 13px; border: 1px solid #c4dcc065; border-radius: 8px; color: inherit; font-size: .875rem; font-weight: 750; }
+.exam-guide-hero nav a:hover, .exam-guide-hero nav a:focus-visible { background: #e5f4a6; color: #1a3229; }
+.exam-guide-panel { min-width: 0; padding: clamp(16px, 3.8vw, 32px); border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.exam-guide-panel h2 { margin: 0 0 14px; font-size: clamp(1.3rem, 2.6vw, 1.75rem); scroll-margin-top: 100px; }
+.exam-guide-panel h3 { margin: 0; font-size: 1rem; }
+.exam-guide-panel p, .exam-guide-panel li { line-height: 1.72; }
+.exam-guide-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.exam-guide-heading h2 { margin: 0; }
+.exam-guide-levels { display: flex; gap: 4px; padding: 3px; border: 1px solid #dce6d9; border-radius: 10px; background: #f2f6ee; }
+.exam-guide-levels button { min-height: 37px; padding-inline: 15px; border: 0; border-radius: 7px; background: transparent; color: #365146; font-weight: 800; cursor: pointer; }
+.exam-guide-levels button[aria-pressed="true"] { background: #254a3e; color: #fff; }
+.exam-guide-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.exam-guide-total strong { color: var(--ink); }
+.exam-guide-weights { display: flex; overflow: hidden; margin: 0 0 18px; border-radius: 10px; background: #edf4e8; }
+.exam-guide-weights > div { display: grid; flex-basis: 0; min-width: 0; gap: 2px; padding: 9px 0; text-align: center; background: #e6edcd; color: #273c33; font-size: .75rem; }
+.exam-guide-weights > div:nth-child(2) { background: #cce4bc; }
+.exam-guide-weights > div:nth-child(3) { background: #b4dac8; }
+.exam-guide-weights > div:nth-child(4) { background: #ebead2; }
+.exam-guide-weights b { font-size: .95rem; }
+.exam-guide-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.exam-guide-table :is(td,th) { padding: 8px 10px; border-bottom: 1px solid #e5ebe2; }
+.exam-guide-table :is(td,th):nth-child(n+2) { width: 17%; text-align: center; }
+.exam-guide-table th[scope="row"] { font-weight: 500; }
+.exam-guide-table-group { background: #f1f5ed; }
+.exam-guide-table-group span { margin-left: .6em; color: #486857; font-size: .82rem; font-weight: 600; }
+.exam-guide-note { padding: 12px 15px; margin: 15px 0 0; border-left: 3px solid #91ad5c; border-radius: 0 8px 8px 0; background: #f3f7e8; font-size: .9rem; }
+.exam-guide-note b { margin-right: .35em; }
+.exam-guide-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 14px 0 0; color: var(--muted); font-size: .82rem; }
+.exam-guide-sources a { color: #315a4b; text-decoration: underline; text-underline-offset: .22em; }
+.exam-guide-checklist { display: grid; gap: 11px; padding-left: 25px; margin: 0; }
+.exam-guide-checklist li::marker { color: #487858; font-weight: 850; }
+.exam-guide-checklist p { margin: 2px 0 0; color: #415a51; }
+.exam-guide-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.exam-guide-plans article { padding: 15px; border: 1px solid #e2eadf; border-radius: 11px; background: #f8faf5; }
+.exam-guide-plans ol { padding-left: 21px; margin: 8px 0 0; }
+.exam-guide-plans li { padding-bottom: 5px; font-size: .875rem; }
+.exam-guide-methods { display: grid; gap: 8px; }
+.exam-guide-methods details { border: 1px solid #dce6dc; border-radius: 11px; background: #f8faf5; overflow: hidden; }
+.exam-guide-methods summary { padding: 12px 14px; cursor: pointer; line-height: 1.55; }
+.exam-guide-methods summary span { margin-left: 9px; color: #4a685a; font-size: .84rem; }
+.exam-guide-methods details > div { padding: 2px 16px 15px; color: #355248; }
+.exam-guide-methods details > div > p { margin: 6px 0 10px; }
+.exam-guide-methods details > .learn-article { padding: 0; margin: 0; border: 0; border-radius: 0; }
+.exam-guide-action { display: inline-block; color: #245742; padding-block: 4px; font-weight: 800; text-decoration: underline; text-underline-offset: .22em; }
+@media (max-width: 680px) {
+  .exam-guide { gap: 12px; }
+  .exam-guide-hero { border-radius: 14px; }
+  .exam-guide-hero nav { margin-top: 18px; }
+  .exam-guide-plans { grid-template-columns: 1fr; }
+}
+
+.exam-guide-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
