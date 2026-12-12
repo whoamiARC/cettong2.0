@@ -49,7 +49,7 @@ export default function StudyHome(props: StudyHomeProps) {
 
   return <div className="study-home">
     <header className="study-greeting">
-      <div><p className="study-kicker">CET / LEARNING SPACE</p><h1>{name ? `${name}，欢迎回来。` : "今天，进入学习状态。"}</h1><div className="study-presence" role="status" title="按浏览器访客去重，包含未登录访客；不代表同时在线人数。"><i aria-hidden="true" /><span>当前活跃 <b>{activeLearners ?? "—"}</b> 人</span><small>最近 {activeWindowMinutes} 分钟活跃访客{activeLearners === null ? " · 等待统计" : ""}</small></div></div>
+      <div><p className="study-kicker">四六级原创刷题与背词 · 免费开源</p><h1>{name ? `${name}，欢迎回来。` : "今天，进入学习状态。"}</h1><div className="study-presence" role="status" title="按浏览器访客去重，包含未登录访客；不代表同时在线人数。"><i aria-hidden="true" /><span>当前活跃 <b>{activeLearners ?? "—"}</b> 人</span><small>最近 {activeWindowMinutes} 分钟活跃访客{activeLearners === null ? " · 等待统计" : ""}</small></div></div>
       <span className="study-date"><i aria-hidden="true" />{date.replace(/-/g, " / ")}</span>
     </header>
 

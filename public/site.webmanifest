@@ -1,7 +1,7 @@
 {
   "name": "CET通",
   "short_name": "CET通",
-  "description": "四六级AI原创刷题与大纲词汇学习平台",
+  "description": "免费四六级原创刷题背词网站，完全开源",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f5ef",

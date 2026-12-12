@@ -72,7 +72,7 @@ const worker = {
     }
 
     if (isRetiredArchivePath(url.pathname)) {
-      return new Response(null, { status: 410, headers: { "Cache-Control": "no-store" } });
+      return new Response(null, { status: 410, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
     }
 
     // Old practice tabs still use this URL. Stream the built asset for them too.

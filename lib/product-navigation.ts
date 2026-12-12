@@ -1,5 +1,7 @@
+import { HOME_TITLE } from "./site.ts";
+
 export const productRoutes = {
-  home: { path: "/", title: "CET通｜四六级原创练习｜完全免费" },
+  home: { path: "/", title: HOME_TITLE },
   practice: { path: "/practice", title: "每日刷题｜CET通" },
   learn: { path: "/learn", title: "四六级备考指南｜CET通" },
   vocabulary: { path: "/vocabulary", title: "四六级大纲词汇｜CET通" },

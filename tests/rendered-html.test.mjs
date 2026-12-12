@@ -97,6 +97,7 @@ test("withdrawn preview and audit URLs return 410 before assets are read", async
   for (const path of ["/previews/cet4-mock-01.webp", "/previews/cet6-predict-01.png", "/data/material-audit.json"]) {
     const response = await render(path);
     assert.equal(response.status, 410, path);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex", path);
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
 });
@@ -277,7 +278,17 @@ test("server-renders an actionable study home and original practice", async () =
   assert.match(html, /CET通/);
   assert.match(html, /开始 3 题试练/);
   assert.match(html, /今日计划/);
-  assert.doesNotMatch(html, /href="\/materials|历年真题原卷/);
+  const { productRoutes } = await import("../lib/product-navigation.ts");
+  const title = "CET通｜免费四六级原创刷题背词网站，完全开源";
+  assert.equal(productRoutes.home.title, title);
+  assert.equal(html.match(/<title>([^<]*)<\/title>/)?.[1], title);
+  assert.equal(html.match(/property="og:title" content="([^"]+)"/)?.[1], title);
+  assert.equal(html.match(/name="twitter:title" content="([^"]+)"/)?.[1], title);
+  const description = html.match(/name="description" content="([^"]+)"/)?.[1];
+  assert.match(description, /完全开源.*免费.*原创.*词汇/);
+  assert.equal(html.match(/property="og:description" content="([^"]+)"/)?.[1], description);
+  assert.equal(html.match(/name="twitter:description" content="([^"]+)"/)?.[1], description);
+  assert.doesNotMatch(html, /href="\/materials|真题/);
   assert.doesNotMatch(html, /class="community-hub"/);
 
   const practiceResponse = await render("/practice");
@@ -319,9 +330,10 @@ test("first-use paths have working controls", async () => {
 });
 
 test("retired archives return 410 on old entry points", async () => {
-  for (const path of ["/materials", "/api/materials", "/api/materials/cet-4-1639/download", "/data/materials.json", "/exam-paper-bundles/cet-4.json", "/practice-source-catalog.json", "/exam-explanations/old.pdf", "/audio/cet4-2025-12-set1.mp3"]) {
+  for (const path of ["/materials", "/materials/", "/library", "/library/cet4", "/api/materials", "/api/materials/cet-4-1639/download", "/data/materials.json", "/exam-paper-bundles/cet-4.json", "/practice-source-catalog.json", "/exam-explanations/old.pdf", "/audio/cet4-2025-12-set1.mp3"]) {
     const response = await render(path);
     assert.equal(response.status, 410, path);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex", path);
   }
 });
 
