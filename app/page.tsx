@@ -153,6 +153,8 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   const questionBankRevisionRef = useRef("");
   const [questionBankError, setQuestionBankError] = useState("");
   const [exam, setExam] = useState<Exam>("CET-4");
+  // An explicit guide choice during startup takes precedence over late account defaults.
+  const pendingGuideExam = useRef<Exam | null>(null);
   const [practiceSection, setPracticeSection] = useState<PracticeSection>("listening");
   const [practiceSetCursors, setPracticeSetCursors] = useState<PracticeSetCursors>(emptyPracticeSetCursors);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -619,7 +621,9 @@ export default function Home({ view: initialView = "home", initialWall }: { view
       setCloudSyncing(shouldSync);
       setSelected(null); setWrittenAnswer(""); setRevealed(false); setRevealedWordId(null);
       wordFocusRequestRef.current?.abort(); setFocusedWord(null); setWordBrowseIndex(null); setWordFocusError(""); setWordFocusLoading(false);
-      const restoredExam: Exam = requestedExam === "CET-4" || requestedExam === "CET-6" ? requestedExam : saved.exam === "CET-6" ? "CET-6" : "CET-4";
+      const guideChoice = view === "learn" ? pendingGuideExam.current : null;
+      pendingGuideExam.current = null;
+      const restoredExam: Exam = guideChoice ?? (requestedExam === "CET-4" || requestedExam === "CET-6" ? requestedExam : saved.exam === "CET-6" ? "CET-6" : "CET-4");
       const restoredSection: PracticeSection = requestedQuestion?.sectionKey ?? requestedSection ?? (trial ? "reading" : practiceSections.some((item) => item.key === saved.practiceSection) ? saved.practiceSection as PracticeSection : "listening");
       const restoredCursors = emptyPracticeSetCursors();
       restoredCursors["CET-4"] = { ...restoredCursors["CET-4"], ...saved.practiceSetCursors?.["CET-4"] };
@@ -1155,6 +1159,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
   }
 
   function changeExam(nextExam: Exam) {
+    if (view === "learn" && !hydrated) pendingGuideExam.current = nextExam;
     navigationVersionRef.current += 1;
     closeFocusedWord();
     setTrialActive(false); setEntryError(""); questionSubmittedRef.current = false;
@@ -1810,7 +1815,7 @@ export default function Home({ view: initialView = "home", initialWall }: { view
         {view === "me" ? <MyLearning onCopyGroup={copyQQGroup} ready={authReady} name={auth.current?.user.displayName} onAccount={openAccount} /> : null}
         {view === "home" ? <StudyHome exam={exam} ready={hydrated && authReady && !cloudSyncing} name={auth.current?.user.displayName} date={today} questions={questionDone} words={wordDone} targets={targets} activity={activity} dueQuestions={dueQuestionItems.length} dueWords={dueWordItems.length} activeLearners={learnerCounts.activeLearners} registeredLearners={learnerCounts.registeredUsers} lastCountAt={learnerCounts.stale ? learnerCounts.measuredAt : undefined} activeWindowMinutes={learnerCounts.windowMinutes} onPlan={() => { setDraftTargets(targets); setPlanOpen(true); }} onRegister={openRegistrationAuth} onOpenAppreciation={openAppreciation} packUrl={reviewNow >= examPackStart || packActive ? examPackUrl : undefined} /> : null}
         {view === "message-wall" ? <MessageWall key={wallViewerId ?? "guest"} userId={wallViewerId ?? undefined} authReady={authReady} initialPage={wallFirstPage} initialRead={wallRead} onRegister={openRegistrationAuth} /> : null}
-        {view === "learn" ? <ExamGuide key={storageScope} storageKey={studyStorageKey(storageScope, "guide-" + exam)} day={today} exam={exam} onExamChange={changeExam} /> : null}
+        {view === "learn" ? <ExamGuide onQuizAnswer={() => { if (!hydrated) pendingGuideExam.current = exam; }} storageKey={studyStorageKey(storageScope, "guide-" + exam)} day={today} exam={exam} onExamChange={changeExam} /> : null}
         {view === "practice" ? <>
         {trialActive ? <section className="trial-intro"><div><span className="study-kicker">A SMALL START</span><h1>3 道题，开始你的学习节奏。</h1><p>阅读试练 · 提交即看解析 · 不修改长期学习目标</p></div><span className="trial-progress">{trialDone}<small> / 3 题</small></span></section> : null}
         {entryError ? <section className="entry-error" role="alert"><p>{entryError}</p><a href="/review">返回错题本</a><a href="/practice">继续日常练习</a></section> : null}

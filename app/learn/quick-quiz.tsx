@@ -38,7 +38,7 @@ const quizzes: Record<"CET-4" | "CET-6", Item[]> = {
   ],
 };
 
-export function QuickQuiz({ exam }: { exam: keyof typeof quizzes }) {
+export function QuickQuiz({ exam, onAnswer }: { exam: keyof typeof quizzes; onAnswer: () => void }) {
   const questions = quizzes[exam];
   const [answers, setAnswers] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
@@ -66,7 +66,7 @@ export function QuickQuiz({ exam }: { exam: keyof typeof quizzes }) {
     <div className="guide-choices">
       {item.choices.map((choice, i) => <button type="button" key={i} aria-disabled={chosen !== undefined}
         data-result={chosen === undefined ? undefined : i === item.answer ? "correct" : i === chosen ? "wrong" : undefined}
-        onClick={() => { if (chosen === undefined) setAnswers([...answers, i]); }}>
+        onClick={() => { if (chosen === undefined) { onAnswer(); setAnswers([...answers, i]); } }}>
         <span>{"ABC"[i]}</span>{choice}
       </button>)}
     </div>

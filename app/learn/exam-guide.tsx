@@ -72,7 +72,7 @@ function ChapterHeading({ id, title }: { id: string; title: string }) {
   </div>;
 }
 
-export default function ExamGuide({ exam, onExamChange, storageKey, day }: { storageKey: string; day: string; exam: Exam; onExamChange: (exam: Exam) => void }) {
+export default function ExamGuide({ exam, onExamChange, storageKey, day, onQuizAnswer }: { onQuizAnswer: () => void; storageKey: string; day: string; exam: Exam; onExamChange: (exam: Exam) => void }) {
   const progress = useGuideProgress(storageKey, day);
   const level = exam === "CET-4" ? "四级" : "六级";
   const listeningMinutes = exam === "CET-4" ? 25 : 30;
@@ -100,7 +100,7 @@ export default function ExamGuide({ exam, onExamChange, storageKey, day }: { sto
 
     <div className="guide-pair">
       <DayPlan exam={exam} progress={progress} />
-      <QuickQuiz key={exam} exam={exam} />
+      <QuickQuiz key={exam} exam={exam} onAnswer={onQuizAnswer} />
     </div>
 
     <section className="exam-guide-panel" aria-labelledby="guide-plan">
